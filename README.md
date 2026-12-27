@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/version-4.18.54-blue)](https://github.com/keliandexiaobingCN/napcat-fork/releases)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-arm64%20%2F%20x86_64%20Linux-green)](#)
-[![Release](https://img.shields.io/github/v/release/keliandexiaobingCN/napcat-fork?color=orange)](https://github.com/keliandexiaobingCN/napcat-fork/releases)
+[![Release](https://img.shields.io/github/v/release/kelianxiaobingCN/napcat-fork?color=orange)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
 
 > ⚠️ **非官方版本，请注意辨别**
 > 原版 NapCat 已停更并清空仓库。本仓库是个人基于 NapCat 最后开源版本 **4.18.41** 继续修改的版本，与 NapCat 官方、腾讯均无任何关系。
@@ -85,7 +85,7 @@ python build/repack.py <base_payload.tar.gz> [outdir]
 ### 1. 获取最新代码
 
 ```bash
-git clone https://github.com/keliandexiaobingCN/napcat-fork.git
+git clone https://github.com/kelianxiaobingCN/napcat-fork.git
 cd napcat-fork
 # 之后更新：
 git pull origin main
