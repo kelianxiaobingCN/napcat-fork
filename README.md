@@ -1,6 +1,6 @@
 # NapCat 4.18.54（个人改版 · 非官方）
 
-[![Version](https://img.shields.io/badge/version-4.18.54-blue)](https://github.com/keliandexiaobingCN/napcat-fork/releases)
+[![Version](https://img.shields.io/badge/version-4.18.54-blue)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-arm64%20%2F%20x86_64%20Linux-green)](#)
 [![Release](https://img.shields.io/github/v/release/kelianxiaobingCN/napcat-fork?color=orange)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
@@ -36,7 +36,7 @@
 
 ### 方式一：通用安装包（推荐）
 
-1. 到 [Releases](https://github.com/keliandexiaobingCN/napcat-fork/releases) 下载 `napcat-4.18.54-arm64-generic.tar.gz`
+1. 到 [Releases](https://github.com/kelianxiaobingCN/napcat-fork/releases) 下载 `napcat-4.18.54-arm64-generic.tar.gz`
 2. 解压并安装 Linux QQ（把 `<qqlinux版本下载链接>` 换成 Linux QQ arm64 `.deb` 的下载链接；也支持直接传本地 `.deb` 路径）：
 
 ```sh
