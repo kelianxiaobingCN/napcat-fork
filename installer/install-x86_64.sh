@@ -1,5 +1,5 @@
 #!/bin/sh
-# NapCat 4.18.54 通用安装脚本（x86_64 Linux）
+# NapCat 4.18.55 通用安装脚本（x86_64 Linux）
 # 用法: sh install.sh <qqlinux版本下载链接|linuxqq-3.2.35-54395-amd64.deb>
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)

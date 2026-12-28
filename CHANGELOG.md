@@ -1,5 +1,21 @@
 # 更新日志
 
+## v4.18.55
+
+> 基于 NapCat 最后版本 4.18.41 继续开发。
+
+- 恢复插件商店的使用：默认索引优先使用维护者插件商店 `kelianxiaobingCN/napcat-plugin-store`，并合并 `HolyFoxTeam/napcat-plugin-community-index`、`ChaceQC/napcat-plugin-index` 社区索引源，多源去重、单源失败自动回退镜像；放开社区插件加载白名单限制，同时保留敏感词扫描
+- 新增自定义商店索引：自定义索引源优先于默认源，留空恢复默认
+- 新增下载校验：插件下载时校验 ZIP 文件头，拒绝错误页面/非压缩包，下载链接失效时给出明确提示
+- 修复 WebUI 内置终端无法复制粘贴的问题：新增「复制」「复制全部」「粘贴」按钮、右键/长按菜单与 `Ctrl+Shift+C/V` 等快捷键，兼容 HTTP 非安全上下文
+- 关于页面新增 Fork 仓库入口：保留官方 GitHub 链接，并显示 `GitHub · Fork` 链接指向 `kelianxiaobingCN/napcat-fork`
+- 新增 Windows x86_64 便携包：自带 Node.js 22.11.0 x64、QQ 9.9.31-49738 原生运行库与 Windows x64 原生模块（MoeHoo、FFmpeg、PTY、DPAPI、napi2native），无需安装桌面 QQ；解压后运行 `启动NapCat.bat` 即可，默认使用单进程模式与 `data\` 数据目录
+- 新增 `build/build_windows.py` 构建脚本，可从上游 NapCatQQ 4.18.41 的 `packages/`、解压后的 QQ 9.9.31-49738 与 Node.js v22 x64 生成 `NapCat.Shell.Windows.Node.zip`
+- 缓存清理、关键词回复、入群欢迎、运行状态 4 个扩展插件不再随仓库/安装包内置，改为通过插件商店获取（也可手动放入 `napcat/plugins/`）
+- WebUI 在线更新按当前架构过滤版本列表：仅显示当前架构有发布包的版本，自动更新与手动选择版本均校验架构，arm64 使用 `NapCat.Shell.zip`，x86_64 使用 `NapCat.Shell.x86_64.zip`
+- Windows 便携版禁用 WebUI 在线更新：`getLatestTag`、`getAllReleases`、`update` 均直接返回不支持提示或空列表，不再请求 GitHub Releases；升级请前往 Releases 手动下载 `NapCat.Shell.Windows.Node.zip`
+- 版本号更新至 4.18.55
+
 ## v4.18.54
 
 > 本版本对 arm64 做小范围更新；同时开始对 Linux x86_64 进行研发，Linux x86 版本尚未实际测试，可能存在 bug。
@@ -7,7 +23,7 @@
 
 > 基于 NapCat 最后版本 4.18.41 继续开发。
 
-- 更新页面与版本检测指向本仓库（`keliandexiaobingCN/napcat-fork`），修复版本号重复 `v` 显示
+- 更新页面与版本检测指向本仓库（`kelianxiaobingCN/napcat-fork`），修复版本号重复 `v` 显示
 - 恢复 WebUI 更新提示弹窗（仅提示一次）
 - 修复直接访问 `/webui/config` 等子页面时因安装路径隐藏目录导致的 `unknown error`
 - 修复更新页获取最新 tag 时命中旧镜像缓存导致版本显示滞后的问题，优先直连 GitHub 并修正解析

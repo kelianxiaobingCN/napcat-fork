@@ -25,7 +25,8 @@
  *   - /plugin/:id/mem/*               插件内存静态资源
  */
 
-const CACHE_NAME = 'napcat-webui-v{{VERSION}}';
+// 同一应用版本内如果只更新前端静态资源，递增这里的修订号即可让旧缓存失效。
+const CACHE_NAME = 'napcat-webui-v{{VERSION}}-r3';
 
 // 缓存配置
 const CACHE_CONFIG = {
@@ -43,6 +44,9 @@ const CACHE_CONFIG = {
  * 检查是否为永不缓存的请求
  */
 function isNeverCache (url, request) {
+  // 版本化静态资源目录（由服务端 no-cache 校验，避免旧资源缓存）
+  if (url.pathname.startsWith('/webui/assets-r6/')) return true;
+
   // WebUI API
   if (url.pathname.startsWith('/api/')) return true;
 
@@ -152,6 +156,9 @@ self.addEventListener('activate', (event) => {
     (async () => {
       // 清理所有旧版本缓存
       const cacheNames = await caches.keys();
+      const hadOldCache = cacheNames.some(
+        (cacheName) => cacheName.startsWith('napcat-webui-') && cacheName !== CACHE_NAME
+      );
       await Promise.all(
         cacheNames.map((cacheName) => {
           if (cacheName.startsWith('napcat-webui-') && cacheName !== CACHE_NAME) {
@@ -163,6 +170,13 @@ self.addEventListener('activate', (event) => {
       );
       // 立即接管所有客户端
       await self.clients.claim();
+      // 如果是从旧版本升级而来，刷新已打开的页面，避免继续运行旧的 HTML/JS。
+      if (hadOldCache) {
+        const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        await Promise.all(
+          clients.map((client) => client.navigate(client.url).catch(() => undefined))
+        );
+      }
     })()
   );
 });
@@ -237,7 +251,8 @@ async function cacheFirst (request, url) {
   }
 
   try {
-    const networkResponse = await fetch(request);
+    // 新缓存未命中时绕过浏览器 HTTP 缓存，确保拿到服务器上的最新资源。
+    const networkResponse = await fetch(request, { cache: 'reload' });
     if (networkResponse && networkResponse.status === 200) {
       const cache = await caches.open(CACHE_NAME);
       cache.put(request, networkResponse.clone());
@@ -286,7 +301,11 @@ async function cacheFirstWithOpaque (request, url) {
  */
 async function networkFirst (request) {
   try {
-    const networkResponse = await fetch(request);
+    // 页面导航必须绕过 HTTP 缓存，否则升级后可能继续拿到旧 index.html。
+    const networkResponse = await fetch(
+      request,
+      request.mode === 'navigate' ? { cache: 'no-store' } : undefined
+    );
     if (networkResponse && networkResponse.status === 200) {
       const cache = await caches.open(CACHE_NAME);
       cache.put(request, networkResponse.clone());

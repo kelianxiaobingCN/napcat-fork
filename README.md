@@ -1,8 +1,8 @@
-# NapCat 4.18.54（个人改版 · 非官方）
+# NapCat 4.18.55（个人改版 · 非官方）
 
-[![Version](https://img.shields.io/badge/version-4.18.54-blue)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
+[![Version](https://img.shields.io/badge/version-4.18.55-blue)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-arm64%20%2F%20x86_64%20Linux-green)](#)
+[![Platform](https://img.shields.io/badge/platform-arm64%20%2F%20x86_64%20Linux%20%2F%20Windows%20x64-green)](#)
 [![Release](https://img.shields.io/github/v/release/kelianxiaobingCN/napcat-fork?color=orange)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
 
 > ⚠️ **非官方版本，请注意辨别**
@@ -26,37 +26,44 @@ NapCat 是基于 NTQQ 的 QQ 机器人框架，采用 **Node.js + Native 混合�
 
 ## 简介
 
-在 NapCat 4.18.41 基础上继续维护的个人改版，面向 arm64 Linux（含 Android proot）与 x86_64 Linux 环境，做了反检测加固与 QQ 版本适配。
+在 NapCat 4.18.41 基础上继续维护的个人改版，面向 arm64 Linux（含 Android proot）、x86_64 Linux 与 Windows x86_64 环境，做了反检测加固与 QQ 版本适配。
 
-> 注意：v4.18.54 开始对 Linux x86_64 进行研发，Linux x86 版本尚未实际测试，可能存在 bug；本版本对 arm64 做了小范围更新。
+> 注意：v4.18.55 恢复插件商店的使用，支持自定义商店索引与插件下载校验，修复 WebUI 终端无法复制粘贴的问题，关于页新增 Fork 仓库入口；缓存清理、关键词回复、入群欢迎、运行状态四个扩展插件改为通过插件商店获取，不随包内置。新增 Windows x86_64 便携包（自带 Node.js 22.11.0 与 QQ 9.9.31-49738 运行库，免装桌面 QQ）。Linux x86_64 版本仍处于研发阶段，尚未实际测试，可能存在 bug。
 
 ## 特性
 
 | | 特性 | 说明 |
 |---|---|---|
+| 🔄 | 架构隔离在线更新 | Linux 版 WebUI 更新页仅显示当前架构（arm64 / x86_64）有发布包的版本，并自动选择对应架构的更新包，避免跨架构误更新；Windows 便携版禁用在线更新，更新页提示前往 GitHub Releases 手动下载 |
 | 🛡️ | 反检测中间层 | LD_PRELOAD 注入，隐藏 TracerPid / Seccomp / Android 路径 / 挂载信息，伪装内核、主机名、CPU |
 | 🧩 | QQ 版本适配 | 补齐 `3.2.35-54395-arm64` 与 `3.2.36-55173-arm64` 的 QAe（MoeHoo）偏移表与 appid / QUA |
 | 🧹 | 日志修复 | 修复日志清理竞态导致的 `File already deleted` 警告 |
 | 🔄 | 兼容性 | 兼容 35 及 36 版本 |
 | 📦 | 通用安装包 | 自带依赖与反检测中间层，一条命令安装 |
 | 🖥️ | x86_64 支持 | 可移植 `launcher.c` 中间层与交叉编译支持（研发中，尚未实际测试，可能存在 bug） |
+| 🪟 | Windows x64 便携包 | 自带 Node.js 22.11.0、QQ 9.9.31-49738 原生运行库与 Windows 原生模块；解压后运行 `启动NapCat.bat` 即可，无需安装桌面 QQ；不支持 WebUI 在线更新，升级请前往 GitHub Releases 手动下载新包 |
+| 🧰 | 扩展插件 | 缓存清理、关键词回复、入群欢迎、运行状态不随包内置，可在插件商店安装或手动放入 `napcat/plugins/` |
+| 🏪 | 插件商店 | 恢复插件商店的使用，默认索引优先使用维护者插件商店并合并社区索引源，放开社区插件加载白名单限制，支持自定义商店索引、一键安装社区插件与下载校验 |
+| 📋 | 终端剪贴板 | 修复 WebUI 内置终端无法复制粘贴的问题，支持复制选区/全部与粘贴，提供按钮、右键/长按菜单和快捷键，兼容非 HTTPS 访问 |
+| 🔗 | 关于页 | 保留官方 GitHub 链接，新增 `GitHub · Fork` 仓库入口 |
 
 ## 环境要求
 
 - arm64 Linux（Android proot / Termux / 容器 均可）
 - 设备内核版本高于 4.9（推荐）
 - Linux QQ 3.2.35-54395 arm64 `.deb`（本仓库不包含 QQ 客户端，支持直接传下载链接安装）
+- Windows 10/11 x64（使用 Windows 便携包时；包内已自带运行库，无需安装桌面 QQ）
 
 ## 安装
 
 ### 方式一：通用安装包（推荐）
 
-1. 到 [Releases](https://github.com/kelianxiaobingCN/napcat-fork/releases) 下载 `napcat-4.18.54-arm64-generic.tar.gz`
+1. 到 [Releases](https://github.com/kelianxiaobingCN/napcat-fork/releases) 下载 `napcat-4.18.55-arm64-generic.tar.gz`
 2. 解压并安装 Linux QQ（把 `<qqlinux版本下载链接>` 换成 Linux QQ arm64 `.deb` 的下载链接；也支持直接传本地 `.deb` 路径）：
 
 ```sh
-tar xzf napcat-4.18.54-arm64-generic.tar.gz
-cd napcat-4.18.54-arm64-generic
+tar xzf napcat-4.18.55-arm64-generic.tar.gz
+cd napcat-4.18.55-arm64-generic
 sh install.sh <qqlinux版本下载链接>
 ```
 
@@ -74,12 +81,12 @@ sh run.sh
 
 ### 方式一（x86_64，研发中，尚未测试）
 
-1. 下载 `napcat-4.18.54-x86_64-generic.tar.gz`
+1. 下载 `napcat-4.18.55-x86_64-generic.tar.gz`
 2. 解压并安装 Linux QQ（支持下载链接或本地 `.deb`）：
 
 ```sh
-tar xzf napcat-4.18.54-x86_64-generic.tar.gz
-cd napcat-4.18.54-x86_64-generic
+tar xzf napcat-4.18.55-x86_64-generic.tar.gz
+cd napcat-4.18.55-x86_64-generic
 sh install.sh <qqlinux版本下载链接>
 ```
 
@@ -94,6 +101,29 @@ python build/repack.py <base_payload.tar.gz> [outdir]
 ```
 
 脚本把仓库里的 `napcat/` 覆盖进底包，输出新的 payload `.tar.gz`。
+
+### Windows x86_64 便携包
+
+1. 获取 Windows 便携包 `NapCat.Shell.Windows.Node.zip`（本地构建产物位于 `dist/NapCat.Shell.Windows.Node.zip`；如已发布到 Releases 则下载同名文件），解压到任意单独目录。
+2. 双击 `启动NapCat.bat`，或在命令行运行 `napcat.bat`。
+3. 首次启动会生成登录二维码并保存到 `data\cache\qrcode.png`；WebUI 地址为 `http://127.0.0.1:6099/webui`，token 见启动日志或 `data\config\webui.json`。
+
+> 便携包自带 Node.js 22.11.0 x64、QQ 9.9.31-49738 原生运行库（`wrapper.node`、`QQNT.dll` 等）与 Windows x64 原生模块（MoeHoo、FFmpeg、PTY、DPAPI、napi2native），**不需要另外安装桌面 QQ**；请使用包内的 `node.exe`，不要替换为系统其它版本的 Node。
+> 配置、日志、缓存与插件数据默认保存在便携目录下的 `data\`；可在运行前设置 `NAPCAT_WORKDIR` 指向其它目录。
+> `napcat.bat` 默认启用单进程模式（`NAPCAT_DISABLE_MULTI_PROCESS=1`），兼容无法 fork 子进程的受限环境；如需启用上游多进程 Worker 隔离，可先执行 `set NAPCAT_DISABLE_MULTI_PROCESS=0` 再运行 `napcat.bat`，或删除 `napcat.bat` 中对应的那一行。
+> Windows 便携包**不支持 WebUI 在线更新**：更新页不再请求 GitHub Releases，并提示手动下载；升级时请从 GitHub Releases 下载新的 `NapCat.Shell.Windows.Node.zip` 覆盖解压（保留 `data\` 即可保留配置、缓存与插件数据）。
+
+从源码构建 Windows 便携包（需要 Python 3，仅用标准库）：
+
+```bash
+python build/build_windows.py \
+  --vendor-dir <包含 napcat-native、napcat-shell-loader、napcat-develop 的目录> \
+  --qq-dir <解压后的 QQ 9.9.31-49738 x64 目录> \
+  --node-dir <node-v22.11.0-win-x64 目录> \
+  --output dist/NapCat.Shell.Windows.Node.zip
+```
+
+`--vendor-dir` 可直接指向 NapCatQQ v4.18.41 的 `packages/` 目录（或其上级目录）；`--qq-dir` 支持解压后的 QQ 安装目录（包含 `versions/9.9.31-49738/resources/app`）、`versions` 目录或 `resources/app` 目录；`--node-dir` 为 Node.js v22 x64 官方 zip 解压目录。脚本会校验 QQ 版本与必需文件，并同时生成 `.sha256` 校验文件。加 `--staging-dir <目录>` 可在打包后保留暂存目录便于检查。该脚本也可在 Linux/macOS 上交叉打包。
 
 ## 从 git 更新
 
@@ -114,7 +144,7 @@ git pull origin main
 | `Could not resolve host` / 连接超时 / TLS 错误 | 网络问题（代理/墙） | 重试；或配置代理 `git config --global http.proxy http://127.0.0.1:7890` 后再 `git pull` |
 | `Authentication failed` / 403 | GitHub 凭据过期或无权限 | 重新登录（Git Credential Manager）或改用 HTTPS + PAT |
 | 拉下来了但设备还是旧版本 | 只更新了仓库，没同步到设备 | 按下面「同步到设备」执行；或直接用 `build/repack.py` 重新打包后覆盖 |
-| 更新后启动异常 | 覆盖不完整 / 残留旧文件 | 恢复备份（安装时旧文件有 `.bak*`），或 `git reset --hard v4.18.54` 回到本次发布版本 |
+| 更新后启动异常 | 覆盖不完整 / 残留旧文件 | 恢复备份（安装时旧文件有 `.bak*`），或 `git reset --hard v4.18.55` 回到本次发布版本 |
 
 ### 3. 同步到设备（Android proot 场景）
 
@@ -124,14 +154,14 @@ git pull origin main
 adb push napcat/napcat.mjs /sdcard/Download/napcat.mjs
 adb shell "su -c 'cp <BR>/root/napcat/napcat.mjs <BR>/root/napcat/napcat.mjs.bak && cp /sdcard/Download/napcat.mjs <BR>/root/napcat/napcat.mjs'"
 # 重启 NapCat 后验证：
-# 启动日志应显示 NapCat.Core Version: 4.18.54，WebUI 版本接口返回 4.18.54
+# 启动日志应显示 NapCat.Core Version: 4.18.55，WebUI 版本接口返回 4.18.55
 ```
 
 ### 4. 回滚
 
 ```bash
 git fetch --tags
-git checkout v4.18.54      # 回到本次发布
+git checkout v4.18.55      # 回到本次发布
 # 或
 git reset --hard origin/main
 ```
@@ -143,12 +173,37 @@ napcat/      NapCat 运行时（napcat.mjs 补丁版 + static/ + node_modules/�
 shim/        反检测中间层 C 源码与编译脚本（build_shim.sh）
 tools/       逆向 / 补丁工具（符号、偏移、反汇编辅助脚本）
 docs/        部署与排查文档
-build/       重新打包脚本（repack.py）
+build/       重新打包脚本（repack.py、build_windows.py）
 ```
+
+## 扩展插件
+
+以下四个扩展插件已迁移至插件商店仓库 [kelianxiaobingCN/napcat-plugin-store](https://github.com/kelianxiaobingCN/napcat-plugin-store)，**不再随仓库或安装包内置**；可在 WebUI 插件商店中安装，或手动放入 `napcat/plugins/<插件 ID>/`，启动后可在 WebUI 的插件管理中启用并打开插件页面：
+
+| 插件 ID | 名称 | 功能 |
+|---|---|---|
+| `napcat-plugin-cache-cleaner` | 缓存清理 | 扫描并清理 `cache` / `logs` / `temp`，支持保留天数、单次删除上限、自动定时清理与清理历史 |
+| `napcat-plugin-keyword-reply` | 关键词回复 | 群聊/私聊关键词自动回复，支持包含、完全匹配、正则、分群生效、冷却、限流、变量替换与匹配测试 |
+| `napcat-plugin-group-welcome` | 入群欢迎 | 新成员入群自动发送欢迎语，支持 `@新成员`、延迟发送、全局模板与分群自定义/停用 |
+| `napcat-plugin-runtime-status` | 运行状态 | 查看运行时长、内存/磁盘/系统信息、消息与事件计数、插件加载状态和历史趋势 |
+
+插件配置与数据保存在 `~/napcat/config/plugins/<插件 ID>/` 下（即 `$PREFIX/napcat/config/plugins/<插件 ID>/`）。
 
 ## 更新日志
 
 见 [CHANGELOG.md](CHANGELOG.md)。
+
+### v4.18.55
+
+- 恢复插件商店的使用：默认索引优先使用维护者插件商店 `kelianxiaobingCN/napcat-plugin-store`，并合并 `HolyFoxTeam/napcat-plugin-community-index`、`ChaceQC/napcat-plugin-index` 社区索引源，多源去重、单源失败自动回退镜像；放开社区插件加载白名单限制，同时保留敏感词扫描
+- 新增自定义商店索引：自定义索引源优先于默认源，留空恢复默认
+- 新增下载校验：插件下载时校验 ZIP 文件头，拒绝错误页面/非压缩包，下载链接失效时给出明确提示
+- 修复 WebUI 内置终端无法复制粘贴的问题：新增「复制」「复制全部」「粘贴」按钮、右键/长按菜单与 `Ctrl+Shift+C/V` 等快捷键，兼容 HTTP 非安全上下文
+- 关于页面新增 Fork 仓库入口：保留官方 GitHub 链接，并显示 `GitHub · Fork` 链接指向 `kelianxiaobingCN/napcat-fork`
+- 新增 Windows x86_64 便携包：自带 Node.js 22.11.0 x64、QQ 9.9.31-49738 原生运行库与 Windows 原生模块，无需安装桌面 QQ；解压后运行 `启动NapCat.bat` 即可，默认单进程模式
+- 新增 `build/build_windows.py` 构建脚本，可复现生成 `NapCat.Shell.Windows.Node.zip` 与 `.sha256` 校验文件
+- 缓存清理、关键词回复、入群欢迎、运行状态 4 个扩展插件不再随包内置，改为通过插件商店获取
+- 版本号更新至 4.18.55
 
 ### v4.18.54
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# NapCat 4.18.54 通用安装脚本（arm64 Linux / Android proot / Termux）
+# NapCat 4.18.55 通用安装脚本（arm64 Linux / Android proot / Termux）
 # 用法: sh install.sh <qqlinux版本下载链接|linuxqq-3.2.35-54395-arm64.deb>
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)

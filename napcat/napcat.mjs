@@ -8386,7 +8386,7 @@ class cQ {
       }
   }
 }
-const uQ = {}, Vu = typeof uQ < "u" && "4.18.54" || "1.0.0-dev", lQ = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+const uQ = {}, Vu = typeof uQ < "u" && "4.18.55" || "1.0.0-dev", lQ = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 function Yw(t) {
   if (!t || typeof t != "string")
     return { valid: !1, normalized: "1.0.0-dev", major: 1, minor: 0, patch: 0, prerelease: "dev", buildmetadata: null };
@@ -8501,7 +8501,7 @@ let Vi = { ...fQ }, sm = null, Ol = null;
 const hQ = 1800 * 1e3;
 let Xw = 0;
 async function mQ(t, e = 5e3) {
-  const r = hu("https://github.com/keliandexiaobingCN/napcat-fork/releases/latest", t), i = Date.now();
+  const r = hu("https://github.com/kelianxiaobingCN/napcat-fork/releases/latest", t), i = Date.now();
   return new Promise((o) => {
     try {
       const s = new URL(r), a = s.protocol === "https:", u = (a ? Wu : yc).request({
@@ -8594,7 +8594,7 @@ async function xQ(t, e = 5e3) {
         "User-Agent": "NapCat-Mirror-Test"
       }
     }, (a) => {
-      const c = a.statusCode || 0, u = a.headers["content-type"] || "", l = c >= 200 && c < 400, d = !u.includes("text/html");
+      const c = a.statusCode || 0, u = a.headers["content-type"] || "", l = c >= 200 && c < 400, d = c >= 300 || !u.includes("text/html");
       n(l && d);
     });
     s.on("error", () => n(!1)), s.on("timeout", () => {
@@ -8614,7 +8614,7 @@ async function wQ(t, e = 5e3) {
         "User-Agent": "NapCat-Mirror-Test"
       }
     }, (a) => {
-      const c = a.statusCode || 0, u = a.headers["content-type"] || "", l = parseInt(a.headers["content-length"] || "0", 10), d = c >= 200 && c < 400, f = !u.includes("text/html");
+      const c = a.statusCode || 0, u = a.headers["content-type"] || "", l = parseInt(a.headers["content-length"] || "0", 10), d = c >= 200 && c < 400, f = c >= 300 || !u.includes("text/html");
       n(d ? f ? {
         valid: !0,
         statusCode: c,
@@ -8666,7 +8666,7 @@ async function Jw(t, e = {}) {
     return i === "head" ? await xQ(d, n) : await bQ(d, n);
   };
   if (r)
-    return hu(t, r);
+    return r === "https://github.com" ? t : hu(t, r);
   if (await u(t))
     return t;
   let l = 0;
@@ -8692,15 +8692,112 @@ function SQ(t, e) {
   const n = uC(t), r = uC(e);
   return !n && !r ? 0 : n ? r ? n.major !== r.major ? n.major - r.major : n.minor !== r.minor ? n.minor - r.minor : n.patch !== r.patch ? n.patch - r.patch : n.prerelease && !r.prerelease ? -1 : !n.prerelease && r.prerelease ? 1 : n.prerelease.localeCompare(r.prerelease) : 1 : -1;
 }
+function napcatUpdateArch() {
+  if (process.platform === "win32") return "windows";
+  const t = String(process.env.NAPCAT_UPDATE_ARCH || "").trim().toLowerCase();
+  if (t)
+    return t === "amd64" || t === "x64" ? "x86_64" : t === "aarch64" ? "arm64" : t;
+  return process.arch === "x64" ? "x86_64" : process.arch === "arm64" ? "arm64" : process.arch;
+}
+function napcatAssetArch(t) {
+  const e = String(t || "").toLowerCase();
+  if (/(?:^|[-_.])(?:x86_64|amd64|x64)(?:[-_.]|$)/.test(e))
+    return "x86_64";
+  if (/(?:^|[-_.])(?:arm64|aarch64)(?:[-_.]|$)/.test(e))
+    return "arm64";
+  if (/^napcat\.(?:shell|framework)\.zip$/.test(e))
+    return "arm64";
+  return null;
+}
+const napcatReleaseAssetCache = /* @__PURE__ */ new Map(), napcatReleaseAssetInflight = /* @__PURE__ */ new Map(), napcatReleaseAssetTTL = 600 * 1e3;
+async function napcatFetchReleaseAssets(t, e, n, r) {
+  const i = r && r !== "https://github.com" ? String(r).replace(/\/+$/, "") : "", o = `${t}/${e}/${n}/${i || "auto"}`, s = napcatReleaseAssetCache.get(o);
+  if (s && Date.now() - s.timestamp < (s.assets ? napcatReleaseAssetTTL : 30 * 1e3))
+    return s.assets;
+  const a = napcatReleaseAssetInflight.get(o);
+  if (a) return a;
+  const c = (async () => {
+    const u = `https://github.com/${t}/${e}/releases/expanded_assets/${encodeURIComponent(n)}`, l = (d) => {
+      const f = [], m = /* @__PURE__ */ new Set();
+      for (const y of d.matchAll(/\/releases\/download\/[^/"?#]+\/([^"?#]+)/g)) {
+        let x = y[1];
+        try {
+          x = decodeURIComponent(x);
+        } catch {
+        }
+        m.has(x) || (m.add(x), f.push(x));
+      }
+      return f;
+    }, d = async (f) => {
+      const m = await Js(Mt.HttpGetText(f ? hu(u, f) : u), Vi.timeout);
+      return typeof m != "string" || !m.includes("/releases/download/") ? null : l(m);
+    }, g = async (f) => {
+      if (f.length === 0) return null;
+      const m = f.map(async (y) => {
+        const x = await d(y);
+        if (!x) throw new Error("empty");
+        return { assets: x, mirror: y };
+      });
+      try {
+        return await Promise.any(m);
+      } catch {
+        return null;
+      }
+    }, v = [], S = (f) => {
+      const m = f === "https://github.com" ? "" : String(f || "").replace(/\/+$/, "");
+      v.includes(m) || v.push(m);
+    };
+    i && S(i), S("");
+    let y = await g(v);
+    if (!y)
+      try {
+        const x = await TE(), g2 = [];
+        for (const h of x) {
+          if (!h) continue;
+          const b = String(h).replace(/\/+$/, "");
+          !g2.includes(b) && !v.includes(b) && g2.push(b);
+          if (g2.length >= 4) break;
+        }
+        g2.length > 0 && (y = await g(g2));
+      } catch {
+      }
+    return y;
+  })();
+  napcatReleaseAssetInflight.set(o, c);
+  try {
+    const u = await c;
+    return napcatReleaseAssetCache.set(o, { assets: u ? u.assets : null, timestamp: Date.now() }), u ? u.assets : null;
+  } finally {
+    napcatReleaseAssetInflight.delete(o);
+  }
+}
+async function napcatReleaseSupportsArch(t, e, n, r, i) {
+  if (r !== "arm64" && r !== "x86_64") return !0;
+  const o = await napcatFetchReleaseAssets(t, e, n, i);
+  return Array.isArray(o) && o.some((s) => napcatAssetArch(s) === r);
+}
+async function napcatFilterCompatibleTags(t, e, n, r, i) {
+  if (r === "windows") return [];
+  if (r !== "arm64" && r !== "x86_64") return t;
+  const o = [];
+  for (let s = 0; s < t.length; s += 4) {
+    const a = t.slice(s, s + 4), c = await Promise.all(a.map((u) => napcatReleaseSupportsArch(e, n, u.tag, r, i)));
+    for (let u = 0; u < a.length; u++) c[u] && o.push(a[u]);
+  }
+  return o;
+}
 async function _Q(t, e, n) {
-  const i = (await sO(t, e, n)).tags.filter((s) => oO.test(s));
+  if (process.platform === "win32") throw new Error("Windows 便携版不支持在线更新，请前往 GitHub Releases 手动下载新版本");
+  const r = await sO(t, e, n), i = r.tags.filter((s) => oO.test(s)).sort(SQ).reverse();
   if (i.length === 0)
     throw new Error("未找到有效的 release tag");
-  i.sort(SQ);
-  const o = i[i.length - 1];
-  if (!o)
-    throw new Error("未找到有效的 release tag");
-  return o;
+  const o = napcatUpdateArch();
+  if (o !== "arm64" && o !== "x86_64")
+    return i[0];
+  for (const s of i)
+    if (await napcatReleaseSupportsArch(t, e, s, o, n || r.mirror))
+      return s;
+  throw new Error("未找到当前架构可用的 release tag");
 }
 function EQ(t, e, n, r) {
   return `https://github.com/${t}/${e}/releases/download/${n}/${r}`;
@@ -9003,15 +9100,23 @@ function MQ(t) {
   }
 }
 async function lO(t) {
-  return sO("keliandexiaobingCN", "napcat-fork", t);
+  return sO("kelianxiaobingCN", "napcat-fork", t);
 }
 async function BQ(t) {
-  const { tags: e } = await lO(t);
+  if (process.platform === "win32") return null;
+  const { tags: e, mirror: n } = await lO(t);
   e.sort((r, i) => rO(r, i));
-  const n = e.at(-1);
-  if (!n)
+  const r = napcatUpdateArch();
+  if (r === "arm64" || r === "x86_64") {
+    for (let i = e.length - 1; i >= 0; i--)
+      if (await napcatReleaseSupportsArch("kelianxiaobingCN", "napcat-fork", e[i], r, t || n))
+        return e[i].replace(/^v/, "");
     throw new Error("No tags found");
-  return n.replace(/^v/, "");
+  }
+  const i = e.at(-1);
+  if (!i)
+    throw new Error("No tags found");
+  return i.replace(/^v/, "");
 }
 function kE(t, e = 3e3) {
   return new Promise((n, r) => {
@@ -12504,6 +12609,8 @@ const SG = {
   "9.9.35-52804-x64": { send: "C3614F", recv: "246F481" },
   "9.9.35-52892-x64": { send: "C361DF", recv: "246F3A1" },
   "9.9.36-53489-x64": { send: "C3ED0F", recv: "24A6235" },
+  "9.9.37-54395-x64": { send: "C5927F", recv: "24CC2B5" },
+  "9.9.37-54276-x64": { send: "C5927F", recv: "24CC2B5" },
   "3.2.33-52892-x64": { send: "6DDB4C0", recv: "39DA860" },
   "3.2.33-52892-arm64": { send: "4A5D658", recv: "1813A34" },
   "7.0.1-52892-arm64": { send: "2B3FBCC", recv: "B64170" },
@@ -25621,7 +25728,7 @@ class VK {
     const n = KK[e + "-" + Lw.arch()];
     if (!n) {
       const r = `[Core] [Packet] PacketBackend 不支持当前QQ版本架构：${e}-${Lw.arch()}，
-            请参照 https://github.com/keliandexiaobingCN/napcat-fork/releases/tag/v${Vu} 配置正确的QQ版本！`;
+            请参照 https://github.com/kelianxiaobingCN/napcat-fork/releases/tag/v${Vu} 配置正确的QQ版本！`;
       return this.logger.logError(r), this.errStack.push(r), !1;
     }
     if (this.core.configLoader.configData.packetBackend === "disable") {
@@ -32396,6 +32503,10 @@ class jM {
   }
   onNtMsgSyncStart() {
   }
+  // 9.9.37-54395 新增：联系人未读同步回调，等价 onNtMsgSyncEnd 时机
+  onNtMsgSyncContactUnread(...e) {
+    return this.onNtMsgSyncEnd();
+  }
   onReadFeedEventUpdate(e) {
   }
   onRecvGroupGuildFlag(e) {
@@ -32460,6 +32571,21 @@ class lse {
   onGetGroupBulletinListResult(...e) {
   }
   onGroupAllInfoChange(...e) {
+  }
+  // 9.9.37-54395 新增：群通知类回调改为 List 形态，兼容映射到旧回调
+  onGroupAllInfoListChange(...e) {
+    return this.onGroupAllInfoChange(...e);
+  }
+  onGroupDetailInfoListChange(...e) {
+    return this.onGroupDetailInfoChange(...e);
+  }
+  onGroupAIOSlotInfoChange(...e) {
+  }
+  onGroupNotifiesUpdatedV2(...e) {
+    return this.onGroupNotifiesUpdated(...e);
+  }
+  onGroupNotifiesUnreadCountUpdatedV2(...e) {
+    return this.onGroupNotifiesUnreadCountUpdated(...e);
   }
   onGroupBulletinChange(...e) {
   }
@@ -32810,7 +32936,123 @@ const gse = {
   "7.0.2-53644": { appid: 537391652, qua: "V1_MAC_NQ_7.0.2_53644_GW_B" },
   "9.9.36-53644": { appid: 537391628, qua: "V1_WIN_NQ_9.9.36_53644_GW_B" },
   "3.2.35-54395-arm64": { appid: 537403760, qua: "V1_LNX_NQ_3.2.35_54395_GW_B" },
-  "3.2.36-55173-arm64": { appid: 537404843, qua: "V1_LNX_NQ_3.2.36_55173_GW_B" }};
+  "3.2.36-55173-arm64": { appid: 537404843, qua: "V1_LNX_NQ_3.2.36_55173_GW_B" },
+  "9.9.37-54395": { appid: 537403723, qua: "V1_WIN_NQ_9.9.37_54395_GW_B" }};
+function ncGuardPipe(stream) {
+  if (stream && typeof stream.on === "function") {
+    stream.on("error", () => {});
+  }
+}
+ncGuardPipe(process.stdout);
+ncGuardPipe(process.stderr);
+
+// 重启 NapCat Worker 时同步重建桌面 QQ：先结束独立桌面 QQ 进程树，Worker 重启后再拉起一个新的可见桌面 QQ。
+async function ncKillDesktopQQ() {
+  if (process.platform !== "win32" || !qu) return;
+  try {
+    const cp = await import("node:child_process");
+    const script = `Get-CimInstance Win32_Process -Filter "Name='QQ.exe'" | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress`;
+    const out = await new Promise((resolve, reject) => {
+      cp.execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 15000 }, (err, stdout) => err ? reject(err) : resolve(stdout));
+    });
+    const parsed = JSON.parse(String(out || "[]").trim() || "[]");
+    const list = Array.isArray(parsed) ? parsed : [parsed];
+    const ids = new Set(list.map((x) => Number(x.ProcessId)));
+    const roots = list.filter((x) => {
+      const pid = Number(x.ProcessId);
+      return pid !== process.pid && !ids.has(Number(x.ParentProcessId));
+    });
+    for (const item of roots) {
+      const pid = Number(item.ProcessId);
+      try {
+        cp.execFileSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, stdio: "ignore", timeout: 10000 });
+        en.log(`[NapCat] [Process] 重启时已结束桌面 QQ 进程树: PID ${pid}`);
+      } catch (err) {
+        en.logWarn?.(`[NapCat] [Process] 结束桌面 QQ PID ${pid} 失败: ${err && err.message || err}`);
+      }
+    }
+  } catch (err) {
+    en.logWarn?.("[NapCat] [Process] 清理桌面 QQ 失败: " + (err && err.message || err));
+  }
+}
+
+async function ncLaunchDesktopQQ() {
+  if (process.platform !== "win32" || !qu) return;
+  try {
+    const cp = await import("node:child_process");
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const exe = process.execPath;
+    const dir = path.dirname(exe);
+    for (const name of ["winmm.dll", "snowcat-boot.js"]) {
+      const src = path.join(dir, name);
+      if (!fs.existsSync(src)) continue;
+      const dst = src + ".napcat";
+      try {
+        if (fs.existsSync(dst)) fs.unlinkSync(dst);
+        fs.renameSync(src, dst);
+      } catch (err) {
+        en.logWarn?.(`[NapCat] [Process] 暂时移出 ${name} 失败: ${err && err.message || err}`);
+      }
+    }
+    await new Promise((r) => setTimeout(r, 800));
+    const child = cp.spawn(exe, [], { detached: true, stdio: "ignore", windowsHide: false, cwd: dir });
+    child.on("error", (err) => en.logWarn?.("[NapCat] [Process] 重新打开桌面 QQ 失败: " + (err && err.message || err)));
+    child.unref();
+    en.log(`[NapCat] [Process] 已重新打开桌面 QQ 窗口: PID ${child.pid}`);
+  } catch (err) {
+    en.logWarn?.("[NapCat] [Process] 重新打开桌面 QQ 失败: " + (err && err.message || err));
+  }
+}
+
+function ncSelfCheck(t) {
+  const logs = [];
+  let ok = true;
+  try {
+    const ver = t.getFullQQVersion();
+    const key = ver + "-" + process.arch;
+    const appidEntry = gse[ver] ?? gse[key];
+    const builtinAppid = !!appidEntry && String(appidEntry.appid) === String(t.QQVersionAppid);
+    if (builtinAppid) {
+      logs.push("AppID 内置匹配: " + t.QQVersionAppid + " / " + t.QQVersionQua);
+    } else {
+      ok = false;
+      logs.push("AppID 未命中内置表（当前: " + t.QQVersionAppid + " / " + t.QQVersionQua + "）");
+    }
+    const off = SG[key];
+    const offOk = !!off && /^[0-9A-Fa-f]+$/.test(off.send || "") && /^[0-9A-Fa-f]+$/.test(off.recv || "");
+    if (offOk) {
+      logs.push("Packet 偏移匹配: " + key + " send=" + off.send + " recv=" + off.recv);
+    } else {
+      ok = false;
+      logs.push("Packet 偏移缺失: " + key);
+    }
+    const legacy = QAe[key];
+    if (legacy && legacy.send && legacy.recv) {
+      logs.push("旧版 MoeHoo 偏移可用: send=" + legacy.send + " recv=" + legacy.recv);
+    } else {
+      logs.push("旧版 MoeHoo 偏移未配置（默认 NativePacketClient 使用 Napi2Native 偏移，不受影响）");
+    }
+    const cbOk = typeof jM.prototype.onNtMsgSyncContactUnread === "function"
+      && typeof lse.prototype.onGroupAllInfoListChange === "function"
+      && typeof lse.prototype.onGroupDetailInfoListChange === "function"
+      && typeof lse.prototype.onGroupAIOSlotInfoChange === "function"
+      && typeof lse.prototype.onGroupNotifiesUpdatedV2 === "function"
+      && typeof lse.prototype.onGroupNotifiesUnreadCountUpdatedV2 === "function";
+    if (cbOk) {
+      logs.push("9.9.37 回调映射: OK");
+    } else {
+      ok = false;
+      logs.push("9.9.37 回调映射缺失");
+    }
+    t.context.logger.log("[NC自检] " + (ok ? "通过" : "存在未适配项") + " | QQ " + ver + " (" + process.arch + ")");
+    for (const line of logs) t.context.logger.log("[NC自检] " + line);
+    return { ok, version: ver, arch: process.arch, appid: builtinAppid, offsets: offOk, callbacks: cbOk, details: logs };
+  } catch (err) {
+    t.context.logger.logWarn?.("[NC自检] 执行异常: " + ((err && err.message) || err));
+    return { ok: false, error: String(err) };
+  }
+}
 class yse {
   QQMainPath;
   QQPackageInfoPath;
@@ -32825,6 +33067,7 @@ class yse {
     this.context = e, this.QQMainPath = process.execPath, process.platform === "darwin" && ve.basename(this.QQMainPath) === "QQ Helper" && (this.QQMainPath = ve.resolve(ve.dirname(this.QQMainPath), "../../../../", "MacOS", "QQ")), this.QQVersionConfigPath = FQ(this.QQMainPath), this.isQuickUpdate = !!this.QQVersionConfigPath, this.QQVersionConfig = this.isQuickUpdate ? JSON.parse(Ce.readFileSync(this.QQVersionConfigPath).toString()) : PQ(), this.QQPackageInfoPath = DQ(this.QQMainPath, this.QQVersionConfig?.curVersion), this.QQPackageInfo = JSON.parse(Ce.readFileSync(this.QQPackageInfoPath).toString());
     const { appid: n, qua: r } = this.getAppidV2();
     this.QQVersionAppid = n, this.QQVersionQua = r;
+    this.selfCheckResult = ncSelfCheck(this);
   }
   // 基础函数
   getQQBuildStr() {
@@ -41614,7 +41857,7 @@ const Ke = {
     QQLoginList: [],
     NewQQLoginList: []
   },
-  NapCatVersion: "4.18.54",
+  NapCatVersion: "4.18.55",
   WebUiConfigQuickFunction: async () => {
   }
 }, pe = {
@@ -62976,25 +63219,36 @@ const $he = (t, e) => {
 }, Hhe = async (t, e) => {
   try {
     const n = parseInt(t.query.page) || 1, r = parseInt(t.query.pageSize) || 20, i = t.query.type, o = (t.query.search || "").toLowerCase().trim(), s = t.query.mirror;
+    if (process.platform === "win32") return he(e, {
+      versions: [],
+      pagination: { page: n, pageSize: r, total: 0, totalPages: 0 },
+      mirror: "",
+      unsupported: true,
+      message: "Windows 便携版暂不支持在线更新，请前往 GitHub Releases 手动下载新版本"
+    });
     let a = [], c = [], u = "";
     s && (u = s);
     const l = !i || i === "all" || i === "release", d = i === "action" || i === "all";
     if (l)
       try {
         const v = await lO(s);
-        s || (u = v.mirror), a = v.tags.map((S) => {
+        s || (u = v.mirror);
+        const arch = napcatUpdateArch();
+        a = v.tags.map((S) => {
           const E = /-(alpha|beta|rc|dev|pre|snapshot)/i.test(S);
           return {
             tag: S,
             type: E ? "prerelease" : "release"
           };
         }), a.sort((S, E) => -rO(S.tag, E.tag));
+        o && (a = a.filter((S) => S.tag.toLowerCase().includes(o)));
+        a = await napcatFilterCompatibleTags(a, "kelianxiaobingCN", "napcat-fork", arch, v.mirror || s);
       } catch {
         a = [];
       }
     if (d)
       try {
-        const { artifacts: v, mirror: S } = await NQ("keliandexiaobingCN", "napcat-fork", "build.yml", "main", 10, s), A = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework" : "NapCat.Shell";
+        const { artifacts: v, mirror: S } = await NQ("kelianxiaobingCN", "napcat-fork", "build.yml", "main", 10, s), A = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework" : "NapCat.Shell";
         !s && S && (u = S), c = v.filter((U) => U && U.name === A).map((U) => ({
           tag: `action-${U.id}`,
           type: "action",
@@ -64371,6 +64625,7 @@ async function ZU(t, e) {
 }
 const ege = async (t, e) => {
   try {
+    if (process.platform === "win32") return te(e, "Windows 便携版不支持在线更新，请前往 GitHub Releases 手动下载新版本");
     const { targetVersion: n, force: r, mirror: i } = t.body, o = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework.zip" : "NapCat.Shell.zip", s = n || "latest";
     Gt?.log(`[NapCat Update] Target version: ${s}`);
     const a = s.startsWith("action-");
@@ -64380,7 +64635,7 @@ const ege = async (t, e) => {
       if (isNaN(x))
         throw new Error(`Invalid action version format: ${s}`);
       Gt?.log(`[NapCat Update] Downloading action artifact from run: ${x}`);
-      const g = o.replace(".zip", ""), v = `https://nightly.link/keliandexiaobingCN/napcat-fork/actions/runs/${x}/${g}.zip`;
+      const g = o.replace(".zip", ""), v = `https://nightly.link/kelianxiaobingCN/napcat-fork/actions/runs/${x}/${g}.zip`;
       u = s, Gt?.log(`[NapCat Update] Action artifact URL: ${v}`);
       try {
         c = await Jw(v, {
@@ -64393,15 +64648,16 @@ const ege = async (t, e) => {
         Gt?.logWarn("[NapCat Update] All nightly.link mirrors failed, using original URL"), c = v;
       }
     } else {
-      const x = await AQ("keliandexiaobingCN", "napcat-fork", s, {
-        assetNames: [o, "NapCat.Framework.zip", "NapCat.Shell.zip"],
-        fetchChangelog: !1,
-        // 不需要 changelog，避免 API 调用
-        mirror: i
-      }), g = x.assets.find((v) => v.name === o);
-      if (!g)
-        throw new Error(`未找到${o}文件`);
-      u = x.tag_name, c = await Jw(g.browser_download_url, {
+      const x = napcatUpdateArch(), g = x === "x86_64" ? o.replace(/\.zip$/i, ".x86_64.zip") : o, v = s === "latest" ? await _Q("kelianxiaobingCN", "napcat-fork", i || void 0) : s, S = await napcatFetchReleaseAssets("kelianxiaobingCN", "napcat-fork", v, i || void 0);
+      if (x === "arm64" || x === "x86_64") {
+        if (!S)
+          throw new Error(`无法获取版本${v}的发布资产信息，无法校验更新包架构`);
+        if (!S.some((E) => napcatAssetArch(E) === x))
+          throw new Error(`版本${v}没有提供${x}架构的更新包，已阻止更新`);
+        if (!S.includes(g))
+          throw new Error(`版本${v}没有提供${g}，无法通过WebUI在线更新`);
+      }
+      u = v, Gt?.log(`[NapCat Update] Using download URL: ${EQ("kelianxiaobingCN", "napcat-fork", v, g)}`), c = await Jw(EQ("kelianxiaobingCN", "napcat-fork", v, g), {
         validateContent: !0,
         // 验证 Content-Type 和状态码
         minFileSize: 1024 * 1024,
@@ -65787,7 +66043,7 @@ class xge {
    */
   getRejectReason(e, n) {
     const r = this.scanSensitiveWords(n);
-    return this.isOfficialPlugin(e) ? null : r ? `sensitive keyword "${r}"` : "not in official plugin whitelist";
+    return this.isOfficialPlugin(e) ? null : r ? `sensitive keyword "${r}"` : null;
   }
   /**
    * 递归扫描插件目录内源码是否命中敏感词（黑灰产 / 支付发卡）。
@@ -66733,13 +66989,50 @@ const Ta = () => {
   const i = r.getPluginInfo(n);
   if (!i) return te(e, "Plugin not found");
   const o = Age(n, i.pluginPath, i.packageJson?.icon);
-  return o ? e.sendFile(o) : e.status(404).json({ code: -1, message: "Icon not found" });
+  if (!o) return e.status(404).json({ code: -1, message: "Icon not found" });
+  try {
+    const s = Re.readFileSync(o);
+    if (!s.length) return e.status(404).json({ code: -1, message: "Icon not found" });
+    let a = "image/png";
+    s[0] === 255 && s[1] === 216 ? a = "image/jpeg" : s[0] === 137 && s[1] === 80 && s[2] === 78 && s[3] === 71 ? a = "image/png" : s.subarray(0, 4).toString() === "GIF8" ? a = "image/gif" : s.subarray(0, 4).toString() === "RIFF" && s.subarray(8, 12).toString() === "WEBP" ? a = "image/webp" : s.subarray(0, 512).toString("utf8").trimStart().startsWith("<svg") && (a = "image/svg+xml");
+    return e.setHeader("Content-Type", a), e.setHeader("Cache-Control", "public, max-age=300"), e.send(s);
+  } catch (s) {
+    return console.warn("[PluginManager] Failed to read plugin icon:", n, s?.message || s), e.status(404).json({ code: -1, message: "Icon not found" });
+  }
 }, Dg = () => {
   const t = pe.getOneBotContext();
   return t ? t.networkManager.findSomeAdapter("plugin_manager") : null;
 }, Bge = [
-  "https://raw.githubusercontent.com/NapNeko/napcat-plugin-index/main/plugins.v4.json"
+  "https://raw.githubusercontent.com/kelianxiaobingCN/napcat-plugin-store/main/plugins.v4.json",
+  "https://raw.githubusercontent.com/HolyFoxTeam/napcat-plugin-community-index/main/plugins.v4.json",
+  "https://raw.githubusercontent.com/ChaceQC/napcat-plugin-index/main/plugins.v4.json"
 ], ky = () => ct.pluginPath;
+const NcStoreIndexDefaults = Bge.slice();
+function NcStoreIndexFile() {
+  return _t.join(ct.configPath, "plugin-store.json");
+}
+function NcReadStoreIndexConfig() {
+  const t = NcStoreIndexFile();
+  let e = [], n = null;
+  try {
+    if (Re.existsSync(t)) {
+      const r = JSON.parse(Re.readFileSync(t, "utf-8"));
+      Array.isArray(r?.indexUrls) && (e = r.indexUrls.map((i) => String(i ?? "").trim()).filter(Boolean));
+    }
+  } catch (r) {
+    n = r.message, console.warn("[PluginStore] Failed to read plugin-store.json:", r.message);
+  }
+  return {
+    indexUrls: e,
+    defaults: NcStoreIndexDefaults.slice(),
+    usingCustom: e.length > 0,
+    ...(n ? { error: n } : {})
+  };
+}
+function NcGetStoreIndexUrls() {
+  const t = NcReadStoreIndexConfig().indexUrls;
+  return t.length ? t : NcStoreIndexDefaults;
+}
 function Ny(t) {
   if (typeof t != "string")
     throw new Error("Invalid plugin ID");
@@ -66748,77 +67041,192 @@ function Ny(t) {
     throw new Error("Invalid plugin ID format");
   return e;
 }
-let Gh = null, QD = 0;
+let Gh = null, QD = 0, NcStoreIndexSignature = "";
 const Rge = 600 * 1e3;
 async function Py(t = !1) {
-  const e = Date.now();
-  if (!t && Gh && e - QD < Rge)
+  const e = NcGetStoreIndexUrls(), n = e.join("\n"), r = Date.now();
+  if (!t && Gh && r - QD < Rge && NcStoreIndexSignature === n)
     return Gh;
-  const n = [];
-  for (const r of Bge)
-    for (const i of Hg)
+  const i = [], plugins = [], seen = new Set();
+  let version = "1.0.0", updateTime = "", ok = 0;
+  for (const o of e) {
+    const s = o.startsWith("https://raw.githubusercontent.com/"), a = s ? Hg.map((c) => c === "https://raw.githubusercontent.com" ? o : `${c}/${o.replace("https://raw.githubusercontent.com/", "")}`) : [o];
+    let loaded = null;
+    for (const c of a) {
       try {
-        const o = i ? `${i}/${r.replace("https://raw.githubusercontent.com/", "")}` : r, s = await fetch(o, {
+        const u = await fetch(c, {
           headers: {
             "User-Agent": "NapCat-WebUI"
           },
           signal: AbortSignal.timeout(1e4)
-          // 10秒超时
         });
-        if (!s.ok)
-          throw new Error(`HTTP ${s.status}: ${s.statusText}`);
-        return Gh = await s.json(), QD = e, Gh;
-      } catch (o) {
-        const s = `Failed to fetch from ${r} via mirror: ${o.message}`;
-        console.warn(s), n.push(s);
+        if (!u.ok)
+          throw new Error(`HTTP ${u.status}: ${u.statusText}`);
+        const d = await u.json();
+        if (!d || !Array.isArray(d.plugins))
+          throw new Error("索引格式无效：缺少 plugins 数组");
+        loaded = d;
+        break;
+      } catch (u) {
+        const d = `Failed to fetch from ${c}: ${u.message}`;
+        console.warn(d), i.push(d);
       }
-  throw new Error(`All plugin sources failed:
-${n.join(`
+    }
+    if (!loaded)
+      continue;
+    ok++;
+    if (!updateTime && loaded.updateTime)
+      updateTime = loaded.updateTime;
+    for (const p of loaded.plugins) {
+      if (!p || typeof p != "object" || typeof p.id != "string" || seen.has(p.id))
+        continue;
+      seen.add(p.id), plugins.push(p);
+    }
+  }
+  if (ok === 0)
+    throw new Error(`All plugin sources failed:
+${i.join(`
 `)}`);
+  return Gh = { version, updateTime, plugins }, QD = r, NcStoreIndexSignature = n, Gh;
+}
+function NcHeadSource(t, e = 5e3) {
+  return new Promise((n) => {
+    try {
+      const r = new URL(t), i = r.protocol === "https:", s = (i ? Wu : yc).request({
+        hostname: r.hostname,
+        port: r.port || (i ? 443 : 80),
+        path: r.pathname + r.search,
+        method: "HEAD",
+        timeout: e,
+        headers: {
+          "User-Agent": "NapCat-Mirror-Test"
+        }
+      }, (a) => {
+        const c = a.statusCode || 0, u = a.headers["content-type"] || "";
+        n({
+          ok: c >= 200 && c < 400 && (c >= 300 || !u.includes("text/html")),
+          status: c,
+          contentType: u
+        });
+      });
+      s.on("error", (a) => n({ ok: !1, error: a.message })), s.on("timeout", () => {
+        s.destroy(), n({ ok: !1, error: "Timeout" });
+      }), s.end();
+    } catch (a) {
+      n({ ok: !1, error: a.message });
+    }
+  });
 }
 async function sL(t, e, n, r, i = 12e4) {
   try {
-    let o;
-    /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//.test(t) ? (console.log(`Detected GitHub Release URL: ${t}`), console.log(`Custom mirror: ${n || "auto"}`), o = await Jw(t, {
-      validateContent: !1,
-      // 不验证内容，只检查状态码和 Content-Type
-      timeout: 5e3,
-      // 每个镜像测试5秒超时
-      useFastMirrors: !1,
-      // 不使用快速镜像列表（避免测速阻塞）
-      customMirror: n || void 0
-      // 使用用户选择的镜像
-    }), console.log(`Selected download URL: ${o}`)) : (console.log(`Direct download URL: ${t}`), o = t), console.log(`Starting download from: ${o}`);
     const a = _t.dirname(e);
     Re.existsSync(a) || (Re.mkdirSync(a, { recursive: !0 }), console.log(`Created directory: ${a}`));
-    const c = await fetch(o, {
-      headers: {
-        "User-Agent": "NapCat-WebUI"
-      },
-      signal: AbortSignal.timeout(i)
-      // 使用传入的超时时间
-    });
-    if (!c.ok)
-      throw new Error(`HTTP ${c.status}: ${c.statusText}`);
-    if (!c.body)
-      throw new Error("Response body is null");
-    const u = Number(c.headers.get("content-length")) || 0;
-    r && r(0, 0, u, 0);
-    let l = 0, d = Date.now(), f = 0;
-    const m = async function* (y) {
-      for await (const x of y) {
-        l += x.length;
-        const g = Date.now(), v = g - d;
-        if (v >= 500 || u && l === u) {
-          const S = u ? Math.round(l / u * 100) : 0, E = (l - f) / (v / 1e3);
-          r && r(S, l, u, E), d = g, f = l;
-        }
-        yield x;
+    const isRelease = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//.test(t);
+    let candidates = [];
+    if (n) {
+      console.log(`Custom mirror: ${n}`);
+      const customUrl = n === "https://github.com" ? t : hu(t, n);
+      candidates = [customUrl];
+      if (customUrl !== t) candidates.push(t);
+    } else if (!isRelease) {
+      console.log(`Direct download URL: ${t}`);
+      candidates = [t];
+    } else {
+      console.log(`Detected GitHub Release URL: ${t}`);
+      console.log(`Custom mirror: auto`);
+      const seen = /* @__PURE__ */ new Set(), add = (url) => {
+        url && !seen.has(url) && (seen.add(url), candidates.push(url));
+      };
+      try {
+        const fastMirrors = await TE();
+        for (const d of fastMirrors) d && add(hu(t, d));
+      } catch (err) {
+        console.warn("[PluginStore] Failed to rank mirrors:", err.message);
       }
-    }, h = L8(e);
-    await nF(m(c.body), h), console.log(`Successfully downloaded to: ${e}`);
+      add(t);
+      for (const d of Vi.fileMirrors) d && add(hu(t, d));
+    }
+    let lastError;
+    for (const o of candidates) {
+      try {
+        const head = await NcHeadSource(o, 5e3);
+        if (!head.ok) {
+          if (o === t && (head.status === 404 || head.status === 410)) {
+            const fatal = new Error(`插件下载地址不存在（HTTP ${head.status}），索引中的 downloadUrl 可能已失效`);
+            fatal.fatal = !0;
+            throw fatal;
+          }
+          const isHtmlPage = head.status >= 200 && head.status < 300 && String(head.contentType || "").includes("text/html");
+          lastError = new Error(isHtmlPage ? `下载源返回了 HTML 页面而非 ZIP 文件（HTTP ${head.status}）` : `下载源不可用: ${o}${head.status ? ` (HTTP ${head.status})` : head.error ? ` (${head.error})` : ""}`);
+          console.warn(`[PluginStore] Skipping unavailable source: ${o} (${isHtmlPage ? "HTML page" : head.status || head.error})`);
+          continue;
+        }
+        console.log(`Starting download from: ${o}`);
+        const c = await fetch(o, {
+          headers: {
+            "User-Agent": "NapCat-WebUI"
+          },
+          signal: AbortSignal.timeout(i)
+        });
+        if (!c.ok)
+          throw new Error(`HTTP ${c.status}: ${c.statusText}`);
+        if (!c.body)
+          throw new Error("Response body is null");
+        const u = Number(c.headers.get("content-length")) || 0;
+        r && r(0, 0, u, 0);
+        let l = 0, d = Date.now(), f = 0;
+        const m = async function* (y) {
+          for await (const x of y) {
+            l += x.length;
+            const g = Date.now(), v = g - d;
+            if (v >= 500 || u && l === u) {
+              const S = u ? Math.round(l / u * 100) : 0, E = (l - f) / (v / 1e3);
+              r && r(S, l, u, E), d = g, f = l;
+            }
+            yield x;
+          }
+        }, h = L8(e);
+        await nF(m(c.body), h);
+        const fd = Re.openSync(e, "r"), magic = Buffer.alloc(4);
+        let bytesRead = 0;
+        try {
+          bytesRead = Re.readSync(fd, magic, 0, 4, 0);
+        } finally {
+          Re.closeSync(fd);
+        }
+        const hex = bytesRead === 4 ? magic.toString("hex") : "";
+        if (hex !== "504b0304" && hex !== "504b0506" && hex !== "504b0708")
+          throw new Error(`下载内容不是有效的 ZIP 压缩包（文件头 ${hex || "为空"}），可能下载到了错误页面`);
+        console.log(`Successfully downloaded to: ${e}`);
+        return;
+      } catch (err) {
+        if (err.fatal) throw err;
+        lastError = err;
+        console.warn(`[PluginStore] Download failed from ${o}: ${err.message}`);
+        if (Re.existsSync(e)) {
+          try {
+            Re.unlinkSync(e);
+          } catch {
+          }
+        }
+      }
+    }
+    throw lastError || new Error("所有下载源都不可用");
   } catch (o) {
-    throw Re.existsSync(e) && Re.unlinkSync(e), new Error(`Download failed: ${o.message}`);
+    if (Re.existsSync(e)) {
+      try {
+        Re.unlinkSync(e);
+      } catch {
+      }
+    }
+    throw new Error(`Download failed: ${o.message}`);
+  }
+}
+async function NcExtractPluginZip(t, e) {
+  try {
+    return await aL(t, e);
+  } catch (n) {
+    throw new Error(`插件压缩包解压失败：${n.message}（压缩包可能已损坏、不完整或不是有效的插件包）`);
   }
 }
 async function aL(t, e) {
@@ -66889,7 +67297,45 @@ const Uge = async (t, e) => {
   } catch (n) {
     return te(e, "Failed to fetch plugin store list: " + n.message);
   }
-}, Lge = async (t, e) => {
+};
+const NcStoreIndexGet = async (t, e) => {
+  try {
+    return he(e, NcReadStoreIndexConfig());
+  } catch (n) {
+    return te(e, "Failed to read plugin store index config: " + n.message);
+  }
+}, NcStoreIndexSet = async (t, e) => {
+  try {
+    const n = t.body || {};
+    let r = n.indexUrls;
+    if (typeof r == "string")
+      r = r.split(/\r?\n/);
+    if (!Array.isArray(r))
+      return te(e, "indexUrls must be an array or newline-separated string");
+    const i = [];
+    for (const o of r) {
+      const s = String(o ?? "").trim();
+      if (!s) continue;
+      let a;
+      try {
+        a = new URL(s);
+      } catch {
+        return te(e, `Invalid index URL: ${s}`);
+      }
+      if (a.protocol !== "http:" && a.protocol !== "https:")
+        return te(e, `Only http/https index URLs are supported: ${s}`);
+      i.includes(s) || i.push(s);
+    }
+    if (i.length > 20)
+      return te(e, "At most 20 index URLs are allowed");
+    const o = NcStoreIndexFile(), s = _t.dirname(o);
+    Re.existsSync(s) || Re.mkdirSync(s, { recursive: !0 }), Re.writeFileSync(o, JSON.stringify({ indexUrls: i }, null, 2), "utf-8"), Gh = null, QD = 0, NcStoreIndexSignature = "";
+    return he(e, NcReadStoreIndexConfig(), i.length ? "Custom plugin store index saved" : "Reset to built-in plugin store index");
+  } catch (n) {
+    return te(e, "Failed to save plugin store index: " + n.message);
+  }
+};
+const Lge = async (t, e) => {
   try {
     const n = Ny(t.params.id), i = (await Py()).plugins.find((o) => o.id === n);
     return i ? he(e, i) : te(e, "Plugin not found");
@@ -66912,7 +67358,7 @@ const Uge = async (t, e) => {
     }
     const c = ky(), u = _t.join(c, `${i}.temp.zip`);
     try {
-      await sL(s.downloadUrl, u, r, void 0, 3e5), await aL(u, i), Re.unlinkSync(u);
+      await sL(s.downloadUrl, u, r, void 0, 3e5), await NcExtractPluginZip(u, i), Re.unlinkSync(u);
       const l = Dg();
       l && (l.getPluginInfo(i) ? await l.reloadPlugin(i) : await l.loadPluginById(i));
       try {
@@ -66983,7 +67429,7 @@ const Uge = async (t, e) => {
           totalStr: `${v}MB`,
           speedStr: `${S}MB/s`
         });
-      }, 3e5), o("下载完成，正在解压...", 85), await aL(l, i), o("解压完成，正在清理...", 95), Re.unlinkSync(l);
+      }, 3e5), o("下载完成，正在解压...", 85), await NcExtractPluginZip(l, i), o("解压完成，正在清理...", 95), Re.unlinkSync(l);
       const d = Dg();
       d && (d.getPluginInfo(i) ? (o("正在刷新插件信息...", 95), await d.reloadPlugin(i)) : (o("正在注册插件...", 95), await d.loadPluginById(i))), o("安装成功！", 100), cL(i, a).catch((f) => {
         console.warn(`[cachePluginIcon] Failed to cache icon for ${i}:`, f.message);
@@ -67018,6 +67464,8 @@ Er.post("/Config/Change", Fge);
 Er.post("/RegisterManager", Cge);
 Er.get("/Icon/:pluginId", Mge);
 Er.get("/Store/List", Uge);
+Er.get("/Store/Index", NcStoreIndexGet);
+Er.post("/Store/Index", NcStoreIndexSet);
 Er.get("/Store/Detail/:id", Lge);
 Er.post("/Store/Install", jge);
 Er.get("/Store/Install/SSE", Qge);
@@ -67157,7 +67605,7 @@ const Gge = async (t, e) => {
   };
   try {
     let i, o;
-    n === "raw" ? (i = Hg, o = "https://raw.githubusercontent.com/keliandexiaobingCN/napcat-fork/main/README.md") : (i = CE.filter((l) => l), o = "https://github.com/keliandexiaobingCN/napcat-fork/releases/latest"), i.includes("") || (i = ["", ...i]), r({
+    n === "raw" ? (i = Hg, o = "https://raw.githubusercontent.com/kelianxiaobingCN/napcat-fork/main/README.md") : (i = CE.filter((l) => l), o = "https://github.com/kelianxiaobingCN/napcat-fork/releases/latest"), i.includes("") || (i = ["", ...i]), r({
       type: "start",
       total: i.length,
       message: `开始测试 ${i.length} 个镜像源...`
@@ -67201,7 +67649,7 @@ const Gge = async (t, e) => {
   try {
     const { mirror: n, type: r = "file" } = t.body;
     let i;
-    r === "raw" ? i = "https://raw.githubusercontent.com/keliandexiaobingCN/napcat-fork/main/README.md" : i = "https://github.com/keliandexiaobingCN/napcat-fork/releases/latest";
+    r === "raw" ? i = "https://raw.githubusercontent.com/kelianxiaobingCN/napcat-fork/main/README.md" : i = "https://github.com/kelianxiaobingCN/napcat-fork/releases/latest";
     const o = await uL(n || "", i, 5e3);
     return he(e, o);
   } catch (n) {
@@ -70883,6 +71331,8 @@ async function S0e(t, e, n, r) {
     const h = await At.GetWebUIFontPath();
     h ? m.sendFile(h) : m.status(404).send("Custom font not found");
   }), jn.use("/files/theme.css", async (f, m) => {
+    m.set("Content-Type", "text/css; charset=utf-8");
+    m.set("Cache-Control", "no-store, max-age=0");
     const h = await At.GetTheme(), y = h.fontMode || "system";
     let x = "";
     y === "aacute" ? x += `
@@ -70913,7 +71363,24 @@ async function S0e(t, e, n, r) {
     } catch (h) {
       console.error("[NapCat] [WebUi] Error generating sw.js", h), m.status(500).send("Error generating service worker");
     }
-  }), jn.use("/webui", ou.static(e.staticPath, {
+  }), jn.get(["/webui", "/webui/", "/webui/index.html"], (f, m) => {
+    if (f.path === "/webui") {
+      const u = f.originalUrl || f.url || "/webui", q = u.includes("?") ? u.slice(u.indexOf("?")) : "";
+      m.status(302).header("Location", "/webui/" + q).send();
+      return;
+    }
+    m.setHeader("Cache-Control", "no-cache, no-store, must-revalidate"), m.sendFile("index.html", {
+      root: e.staticPath,
+      dotfiles: "allow"
+    });
+  }), jn.use("/webui/assets-r6", ou.static(xe.join(e.staticPath, "assets"), {
+    maxAge: 0,
+    etag: true,
+    lastModified: true,
+    setHeaders: (f) => {
+      f.setHeader("Cache-Control", "no-cache, must-revalidate");
+    }
+  })), jn.use("/webui", ou.static(e.staticPath, {
     maxAge: "1d"
   })), jn.use("/plugin/:pluginId/mem", async (f, m) => {
     const { pluginId: h } = f.params;
@@ -70989,9 +71456,9 @@ async function S0e(t, e, n, r) {
   }), jn.use("/api", Ar);
   const d = fn(e.staticPath, "index.html");
   jn.all(/\/webui\/(.*)/, (f, m) => {
-    m.sendFile("index.html", { root: e.staticPath, dotfiles: "allow" });
+    m.setHeader("Cache-Control", "no-cache, no-store, must-revalidate"), m.sendFile("index.html", { root: e.staticPath, dotfiles: "allow" });
   }), jn.all("/", (f, m) => {
-    m.status(301).header("Location", "/webui").send();
+    m.status(301).header("Location", "/webui/").send();
   }), jn.use((f, m, h, y) => {
     if (f instanceof ys.MulterError)
       return te(h, f.message, !0);
@@ -71001,9 +71468,9 @@ async function S0e(t, e, n, r) {
   }), l.listen(s, o, async () => {
     const f = { token: a };
     t.log(`[NapCat] [WebUi] WebUi Token: ${a}`), t.log(
-      `[NapCat] [WebUi] WebUi User Panel Url: ${z4("127.0.0.1", s.toString(), "/webui", f)}`
+      `[NapCat] [WebUi] WebUi User Panel Url: ${z4("127.0.0.1", s.toString(), "/webui/", f)}`
     ), o !== "" && t.log(
-      `[NapCat] [WebUi] WebUi User Panel Url: ${z4(o, s.toString(), "/webui", f)}`
+      `[NapCat] [WebUi] WebUi User Panel Url: ${z4(o, s.toString(), "/webui/", f)}`
     );
   });
 }
@@ -83633,6 +84100,7 @@ async function f2e(t) {
     }
 }
 async function h2e(t, e) {
+  await ncKillDesktopQQ();
   if (xm = !0, !Ai) {
     en.logWarn("[NapCat] [Process] 没有运行中的Worker进程"), await Bg(!1), xm = !1;
     return;
@@ -83651,6 +84119,7 @@ async function h2e(t, e) {
     const r = [process.pid, Ai.pid];
     await f2e(r);
   }
+  await ncLaunchDesktopQQ();
   xm = !1;
 }
 async function Bg(t = !0, e, n) {
@@ -83678,9 +84147,9 @@ async function Bg(t = !0, e, n) {
     ...!qu && process.versions.electron && process.env.ELECTRON_RUN_AS_NODE === void 0 ? { execArgv: ["--no-sandbox"] } : {}
   });
   Ai = s, s.stdout && s.stdout.on("data", (a) => {
-    process.stdout.write(a);
+    try { if (!process.stdout.destroyed) process.stdout.write(a); } catch {}
   }), s.stderr && s.stderr.on("data", (a) => {
-    process.stderr.write(a);
+    try { if (!process.stderr.destroyed) process.stderr.write(a); } catch {}
   }), s.on("message", (a) => {
     if (typeof a == "object" && a !== null && "type" in a) {
       const c = a;
