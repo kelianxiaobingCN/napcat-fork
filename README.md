@@ -1,9 +1,9 @@
 # NapCat 4.18.54（个人改版 · 非官方）
 
-[![Version](https://img.shields.io/badge/version-4.18.54-blue)](https://github.com/keliandexiaobingCN/napcat-fork/releases)
+[![Version](https://img.shields.io/badge/version-4.18.54-blue)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-arm64%20%2F%20x86_64%20Linux-green)](#)
-[![Release](https://img.shields.io/github/v/release/keliandexiaobingCN/napcat-fork?color=orange)](https://github.com/keliandexiaobingCN/napcat-fork/releases)
+[![Release](https://img.shields.io/github/v/release/kelianxiaobingCN/napcat-fork?color=orange)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
 
 > ⚠️ **非官方版本，请注意辨别**
 > 原版 NapCat 已停更并清空仓库。本仓库是个人基于 NapCat 最后开源版本 **4.18.41** 继续修改的版本，与 NapCat 官方、腾讯均无任何关系。
@@ -36,7 +36,7 @@
 
 ### 方式一：通用安装包（推荐）
 
-1. 到 [Releases](https://github.com/keliandexiaobingCN/napcat-fork/releases) 下载 `napcat-4.18.54-arm64-generic.tar.gz`
+1. 到 [Releases](https://github.com/kelianxiaobingCN/napcat-fork/releases) 下载 `napcat-4.18.54-arm64-generic.tar.gz`
 2. 解压并安装 Linux QQ（把 `<qqlinux版本下载链接>` 换成 Linux QQ arm64 `.deb` 的下载链接；也支持直接传本地 `.deb` 路径）：
 
 ```sh
@@ -69,7 +69,7 @@ python build/repack.py <base_payload.tar.gz> [outdir]
 ### 1. 获取最新代码
 
 ```bash
-git clone https://github.com/keliandexiaobingCN/napcat-fork.git
+git clone https://github.com/kelianxiaobingCN/napcat-fork.git
 cd napcat-fork
 # 之后更新：
 git pull origin main
@@ -121,6 +121,7 @@ build/       重新打包脚本（repack.py）
 
 ### v4.18.54
 
+- 在线更新按当前架构过滤版本：仅显示当前架构存在更新包的 Release，自动更新与手动选择版本均校验架构；arm64 仅使用 `NapCat.Shell.arm64.zip` 并忽略临时构建与预发布版本，x86_64 仅使用 `NapCat.Shell.x86_64.zip`，同时修正 `bata` 预发布识别
 - 新增反检测中间层：隐藏 TracerPid / Seccomp 等 ptrace 痕迹
 - 清理 /proc/self/maps 中的 Android 路径与注入器痕迹
 - 伪装内核版本、主机名、CPU 与挂载信息为 Debian 环境

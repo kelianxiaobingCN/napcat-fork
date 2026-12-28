@@ -8501,7 +8501,7 @@ let Vi = { ...fQ }, sm = null, Ol = null;
 const hQ = 1800 * 1e3;
 let Xw = 0;
 async function mQ(t, e = 5e3) {
-  const r = hu("https://github.com/keliandexiaobingCN/napcat-fork/releases/latest", t), i = Date.now();
+  const r = hu("https://github.com/kelianxiaobingCN/napcat-fork/releases/latest", t), i = Date.now();
   return new Promise((o) => {
     try {
       const s = new URL(r), a = s.protocol === "https:", u = (a ? Wu : yc).request({
@@ -8692,15 +8692,113 @@ function SQ(t, e) {
   const n = uC(t), r = uC(e);
   return !n && !r ? 0 : n ? r ? n.major !== r.major ? n.major - r.major : n.minor !== r.minor ? n.minor - r.minor : n.patch !== r.patch ? n.patch - r.patch : n.prerelease && !r.prerelease ? -1 : !n.prerelease && r.prerelease ? 1 : n.prerelease.localeCompare(r.prerelease) : 1 : -1;
 }
+function napcatUpdateArch() {
+  if (process.platform === "win32") return "windows";
+  const t = String(process.env.NAPCAT_UPDATE_ARCH || "").trim().toLowerCase();
+  if (t)
+    return t === "amd64" || t === "x64" ? "x86_64" : t === "aarch64" ? "arm64" : t;
+  return process.arch === "x64" ? "x86_64" : process.arch === "arm64" ? "arm64" : process.arch;
+}
+function napcatAssetArch(t) {
+  const e = String(t || "").toLowerCase();
+  if (/(?:^|[-_.])(?:x86_64|amd64|x64)(?:[-_.]|$)/.test(e))
+    return "x86_64";
+  if (/(?:^|[-_.])(?:arm64|aarch64)(?:[-_.]|$)/.test(e))
+    return "arm64";
+  return null;
+}
+function napcatUpdateAssetName(t, e) {
+  return e === "x86_64" ? t.replace(/\.zip$/i, ".x86_64.zip") : e === "arm64" ? t.replace(/\.zip$/i, ".arm64.zip") : t;
+}
+const napcatReleaseAssetCache = /* @__PURE__ */ new Map(), napcatReleaseAssetInflight = /* @__PURE__ */ new Map(), napcatReleaseAssetTTL = 600 * 1e3;
+async function napcatFetchReleaseAssets(t, e, n, r) {
+  const i = r && r !== "https://github.com" ? String(r).replace(/\/+$/, "") : "", o = `${t}/${e}/${n}/${i || "auto"}`, s = napcatReleaseAssetCache.get(o);
+  if (s && Date.now() - s.timestamp < (s.assets ? napcatReleaseAssetTTL : 30 * 1e3))
+    return s.assets;
+  const a = napcatReleaseAssetInflight.get(o);
+  if (a) return a;
+  const c = (async () => {
+    const u = `https://github.com/${t}/${e}/releases/expanded_assets/${encodeURIComponent(n)}`, l = (d) => {
+      const f = [], m = /* @__PURE__ */ new Set();
+      for (const y of d.matchAll(/\/releases\/download\/[^/"?#]+\/([^"?#]+)/g)) {
+        let x = y[1];
+        try {
+          x = decodeURIComponent(x);
+        } catch {
+        }
+        m.has(x) || (m.add(x), f.push(x));
+      }
+      return f;
+    }, d = async (f) => {
+      const m = await Js(Mt.HttpGetText(f ? hu(u, f) : u), Vi.timeout);
+      return typeof m != "string" || !m.includes("/releases/download/") ? null : l(m);
+    }, g = async (f) => {
+      if (f.length === 0) return null;
+      const m = f.map(async (y) => {
+        const x = await d(y);
+        if (!x) throw new Error("empty");
+        return { assets: x, mirror: y };
+      });
+      try {
+        return await Promise.any(m);
+      } catch {
+        return null;
+      }
+    }, v = [], S = (f) => {
+      const m = f === "https://github.com" ? "" : String(f || "").replace(/\/+$/, "");
+      v.includes(m) || v.push(m);
+    };
+    i && S(i), S("");
+    let y = await g(v);
+    if (!y)
+      try {
+        const x = await TE(), g2 = [];
+        for (const h of x) {
+          if (!h) continue;
+          const b = String(h).replace(/\/+$/, "");
+          !g2.includes(b) && !v.includes(b) && g2.push(b);
+          if (g2.length >= 4) break;
+        }
+        g2.length > 0 && (y = await g(g2));
+      } catch {
+      }
+    return y;
+  })();
+  napcatReleaseAssetInflight.set(o, c);
+  try {
+    const u = await c;
+    return napcatReleaseAssetCache.set(o, { assets: u ? u.assets : null, timestamp: Date.now() }), u ? u.assets : null;
+  } finally {
+    napcatReleaseAssetInflight.delete(o);
+  }
+}
+async function napcatReleaseSupportsArch(t, e, n, r, i) {
+  if (r !== "arm64" && r !== "x86_64") return !0;
+  const o = await napcatFetchReleaseAssets(t, e, n, i);
+  return Array.isArray(o) && o.some((s) => napcatAssetArch(s) === r && /\.zip$/i.test(s));
+}
+async function napcatFilterCompatibleTags(t, e, n, r, i) {
+  if (r === "windows") return [];
+  if (r !== "arm64" && r !== "x86_64") return t;
+  const o = [];
+  for (let s = 0; s < t.length; s += 4) {
+    const a = t.slice(s, s + 4), c = await Promise.all(a.map((u) => napcatReleaseSupportsArch(e, n, u.tag, r, i)));
+    for (let u = 0; u < a.length; u++) c[u] && o.push(a[u]);
+  }
+  return o;
+}
 async function _Q(t, e, n) {
-  const i = (await sO(t, e, n)).tags.filter((s) => oO.test(s));
+  if (process.platform === "win32") throw new Error("Windows 便携版不支持在线更新，请前往 GitHub Releases 手动下载新版本");
+  const r = await sO(t, e, n), i = r.tags.filter((s) => oO.test(s)).sort(SQ).reverse();
   if (i.length === 0)
     throw new Error("未找到有效的 release tag");
-  i.sort(SQ);
-  const o = i[i.length - 1];
-  if (!o)
-    throw new Error("未找到有效的 release tag");
-  return o;
+  const o = napcatUpdateArch();
+  if (o !== "arm64" && o !== "x86_64")
+    return i[0];
+  for (const s of i)
+    if (await napcatReleaseSupportsArch(t, e, s, o, n || r.mirror))
+      return s;
+  throw new Error("未找到当前架构可用的 release tag");
 }
 function EQ(t, e, n, r) {
   return `https://github.com/${t}/${e}/releases/download/${n}/${r}`;
@@ -9003,15 +9101,23 @@ function MQ(t) {
   }
 }
 async function lO(t) {
-  return sO("keliandexiaobingCN", "napcat-fork", t);
+  return sO("kelianxiaobingCN", "napcat-fork", t);
 }
 async function BQ(t) {
-  const { tags: e } = await lO(t);
+  if (process.platform === "win32") return null;
+  const { tags: e, mirror: n } = await lO(t);
   e.sort((r, i) => rO(r, i));
-  const n = e.at(-1);
-  if (!n)
+  const r = napcatUpdateArch();
+  if (r === "arm64" || r === "x86_64") {
+    for (let i = e.length - 1; i >= 0; i--)
+      if (await napcatReleaseSupportsArch("kelianxiaobingCN", "napcat-fork", e[i], r, t || n))
+        return e[i].replace(/^v/, "");
     throw new Error("No tags found");
-  return n.replace(/^v/, "");
+  }
+  const i = e.at(-1);
+  if (!i)
+    throw new Error("No tags found");
+  return i.replace(/^v/, "");
 }
 function kE(t, e = 3e3) {
   return new Promise((n, r) => {
@@ -25621,7 +25727,7 @@ class VK {
     const n = KK[e + "-" + Lw.arch()];
     if (!n) {
       const r = `[Core] [Packet] PacketBackend 不支持当前QQ版本架构：${e}-${Lw.arch()}，
-            请参照 https://github.com/keliandexiaobingCN/napcat-fork/releases/tag/v${Vu} 配置正确的QQ版本！`;
+            请参照 https://github.com/kelianxiaobingCN/napcat-fork/releases/tag/v${Vu} 配置正确的QQ版本！`;
       return this.logger.logError(r), this.errStack.push(r), !1;
     }
     if (this.core.configLoader.configData.packetBackend === "disable") {
@@ -62976,25 +63082,35 @@ const $he = (t, e) => {
 }, Hhe = async (t, e) => {
   try {
     const n = parseInt(t.query.page) || 1, r = parseInt(t.query.pageSize) || 20, i = t.query.type, o = (t.query.search || "").toLowerCase().trim(), s = t.query.mirror;
-    let a = [], c = [], u = "";
+    if (process.platform === "win32") return he(e, {
+      versions: [],
+      pagination: { page: n, pageSize: r, total: 0, totalPages: 0 },
+      mirror: "",
+      unsupported: true,
+      message: "Windows 便携版暂不支持在线更新，请前往 GitHub Releases 手动下载新版本"
+    });
+    let a = [], c = [], u = "", arch = napcatUpdateArch();
     s && (u = s);
     const l = !i || i === "all" || i === "release", d = i === "action" || i === "all";
     if (l)
       try {
         const v = await lO(s);
-        s || (u = v.mirror), a = v.tags.map((S) => {
-          const E = /-(alpha|beta|rc|dev|pre|snapshot)/i.test(S);
+        s || (u = v.mirror);
+        a = v.tags.map((S) => {
+          const E = /(?:^|[-_.])(?:alpha|beta|bata|rc|dev|pre|snapshot)/i.test(S.replace(/^v?\d+(?:\.\d+)*/, ""));
           return {
             tag: S,
             type: E ? "prerelease" : "release"
           };
         }), a.sort((S, E) => -rO(S.tag, E.tag));
+        o && (a = a.filter((S) => S.tag.toLowerCase().includes(o)));
+        a = await napcatFilterCompatibleTags(a, "kelianxiaobingCN", "napcat-fork", arch, v.mirror || s);
       } catch {
         a = [];
       }
-    if (d)
+    if (d && arch !== "arm64")
       try {
-        const { artifacts: v, mirror: S } = await NQ("keliandexiaobingCN", "napcat-fork", "build.yml", "main", 10, s), A = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework" : "NapCat.Shell";
+        const { artifacts: v, mirror: S } = await NQ("kelianxiaobingCN", "napcat-fork", "build.yml", "main", 10, s), A = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework" : "NapCat.Shell";
         !s && S && (u = S), c = v.filter((U) => U && U.name === A).map((U) => ({
           tag: `action-${U.id}`,
           type: "action",
@@ -64371,16 +64487,19 @@ async function ZU(t, e) {
 }
 const ege = async (t, e) => {
   try {
-    const { targetVersion: n, force: r, mirror: i } = t.body, o = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework.zip" : "NapCat.Shell.zip", s = n || "latest";
+    if (process.platform === "win32") return te(e, "Windows 便携版不支持在线更新，请前往 GitHub Releases 手动下载新版本");
+    const { targetVersion: n, force: r, mirror: i } = t.body, o = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework.zip" : "NapCat.Shell.zip", s = n || "latest", arch = napcatUpdateArch();
     Gt?.log(`[NapCat Update] Target version: ${s}`);
     const a = s.startsWith("action-");
     let c, u;
     if (a) {
+      if (arch === "arm64")
+        throw new Error("arm64 暂不支持从 Actions 临时版本在线更新，请使用正式版本或手动安装 arm64 通用包");
       const x = parseInt(s.replace("action-", ""));
       if (isNaN(x))
         throw new Error(`Invalid action version format: ${s}`);
       Gt?.log(`[NapCat Update] Downloading action artifact from run: ${x}`);
-      const g = o.replace(".zip", ""), v = `https://nightly.link/keliandexiaobingCN/napcat-fork/actions/runs/${x}/${g}.zip`;
+      const g = o.replace(".zip", ""), v = `https://nightly.link/kelianxiaobingCN/napcat-fork/actions/runs/${x}/${g}.zip`;
       u = s, Gt?.log(`[NapCat Update] Action artifact URL: ${v}`);
       try {
         c = await Jw(v, {
@@ -64393,15 +64512,18 @@ const ege = async (t, e) => {
         Gt?.logWarn("[NapCat Update] All nightly.link mirrors failed, using original URL"), c = v;
       }
     } else {
-      const x = await AQ("keliandexiaobingCN", "napcat-fork", s, {
-        assetNames: [o, "NapCat.Framework.zip", "NapCat.Shell.zip"],
-        fetchChangelog: !1,
-        // 不需要 changelog，避免 API 调用
-        mirror: i
-      }), g = x.assets.find((v) => v.name === o);
-      if (!g)
-        throw new Error(`未找到${o}文件`);
-      u = x.tag_name, c = await Jw(g.browser_download_url, {
+      const x = arch, g = napcatUpdateAssetName(o, x), v = s === "latest" ? await _Q("kelianxiaobingCN", "napcat-fork", i || void 0) : s, S = await napcatFetchReleaseAssets("kelianxiaobingCN", "napcat-fork", v, i || void 0);
+      if (x === "arm64" || x === "x86_64") {
+        if (!S)
+          throw new Error(`无法获取版本${v}的发布资产信息，无法校验更新包架构`);
+        if (napcatAssetArch(g) !== x)
+          throw new Error(`当前架构${x}没有明确的在线更新包，已阻止更新`);
+        if (!S.some((E) => napcatAssetArch(E) === x))
+          throw new Error(`版本${v}没有提供${x}架构的更新包，已阻止更新`);
+        if (!S.includes(g))
+          throw new Error(`版本${v}没有提供${x}架构的在线更新包${g}，已阻止更新`);
+      }
+      u = v, Gt?.log(`[NapCat Update] Using download URL: ${EQ("kelianxiaobingCN", "napcat-fork", v, g)}`), c = await Jw(EQ("kelianxiaobingCN", "napcat-fork", v, g), {
         validateContent: !0,
         // 验证 Content-Type 和状态码
         minFileSize: 1024 * 1024,
@@ -67157,7 +67279,7 @@ const Gge = async (t, e) => {
   };
   try {
     let i, o;
-    n === "raw" ? (i = Hg, o = "https://raw.githubusercontent.com/keliandexiaobingCN/napcat-fork/main/README.md") : (i = CE.filter((l) => l), o = "https://github.com/keliandexiaobingCN/napcat-fork/releases/latest"), i.includes("") || (i = ["", ...i]), r({
+    n === "raw" ? (i = Hg, o = "https://raw.githubusercontent.com/kelianxiaobingCN/napcat-fork/main/README.md") : (i = CE.filter((l) => l), o = "https://github.com/kelianxiaobingCN/napcat-fork/releases/latest"), i.includes("") || (i = ["", ...i]), r({
       type: "start",
       total: i.length,
       message: `开始测试 ${i.length} 个镜像源...`
@@ -67201,7 +67323,7 @@ const Gge = async (t, e) => {
   try {
     const { mirror: n, type: r = "file" } = t.body;
     let i;
-    r === "raw" ? i = "https://raw.githubusercontent.com/keliandexiaobingCN/napcat-fork/main/README.md" : i = "https://github.com/keliandexiaobingCN/napcat-fork/releases/latest";
+    r === "raw" ? i = "https://raw.githubusercontent.com/kelianxiaobingCN/napcat-fork/main/README.md" : i = "https://github.com/kelianxiaobingCN/napcat-fork/releases/latest";
     const o = await uL(n || "", i, 5e3);
     return he(e, o);
   } catch (n) {

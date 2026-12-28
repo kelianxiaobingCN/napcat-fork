@@ -7,7 +7,8 @@
 
 > 基于 NapCat 最后版本 4.18.41 继续开发。
 
-- 更新页面与版本检测指向本仓库（`keliandexiaobingCN/napcat-fork`），修复版本号重复 `v` 显示
+- 更新页面与版本检测指向本仓库（`kelianxiaobingCN/napcat-fork`），修复版本号重复 `v` 显示
+- 在线更新按当前架构过滤版本：仅显示当前架构存在更新包的 Release，自动更新与手动选择版本均校验架构；arm64 仅使用 `NapCat.Shell.arm64.zip` 并忽略临时构建与预发布版本，x86_64 仅使用 `NapCat.Shell.x86_64.zip`，同时修正 `bata` 预发布识别
 - 恢复 WebUI 更新提示弹窗（仅提示一次）
 - 修复直接访问 `/webui/config` 等子页面时因安装路径隐藏目录导致的 `unknown error`
 - 修复更新页获取最新 tag 时命中旧镜像缓存导致版本显示滞后的问题，优先直连 GitHub 并修正解析
