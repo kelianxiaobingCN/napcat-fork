@@ -12,7 +12,7 @@
 - 新增 Windows x86_64 便携包：自带 Node.js 22.11.0 x64、QQ 9.9.31-49738 原生运行库与 Windows x64 原生模块（MoeHoo、FFmpeg、PTY、DPAPI、napi2native），无需安装桌面 QQ；解压后运行 `启动NapCat.bat` 即可，默认使用单进程模式与 `data\` 数据目录
 - 新增 `build/build_windows.py` 构建脚本，可从上游 NapCatQQ 4.18.41 的 `packages/`、解压后的 QQ 9.9.31-49738 与 Node.js v22 x64 生成 `NapCat.Shell.Windows.Node.zip`
 - 缓存清理、关键词回复、入群欢迎、运行状态 4 个扩展插件不再随仓库/安装包内置，改为通过插件商店获取（也可手动放入 `napcat/plugins/`）
-- WebUI 在线更新按当前架构过滤版本列表：仅显示当前架构有发布包的版本，自动更新与手动选择版本均校验架构，arm64 使用 `NapCat.Shell.zip`，x86_64 使用 `NapCat.Shell.x86_64.zip`
+- 修复 arm64 版本管理器把 x86_64 包误判为兼容的问题：在线更新按当前架构严格过滤，仅显示 Release 资产中明确提供对应架构更新包（arm64 使用 `NapCat.Shell.arm64.zip`，x86_64 使用 `NapCat.Shell.x86_64.zip`）的版本；不再将裸名 `NapCat.Shell.zip` 推断为 arm64，arm64 同时忽略 Actions 临时版本，自动或手动更新缺少对应架构 zip 时直接阻止，避免跨架构误更新；`v4.18.55bata` 等标签正确标记为预发布
 - Windows 便携版禁用 WebUI 在线更新：`getLatestTag`、`getAllReleases`、`update` 均直接返回不支持提示或空列表，不再请求 GitHub Releases；升级请前往 Releases 手动下载 `NapCat.Shell.Windows.Node.zip`
 - 版本号更新至 4.18.55
 

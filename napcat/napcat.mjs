@@ -8705,9 +8705,10 @@ function napcatAssetArch(t) {
     return "x86_64";
   if (/(?:^|[-_.])(?:arm64|aarch64)(?:[-_.]|$)/.test(e))
     return "arm64";
-  if (/^napcat\.(?:shell|framework)\.zip$/.test(e))
-    return "arm64";
   return null;
+}
+function napcatUpdateAssetName(t, e) {
+  return e === "x86_64" ? t.replace(/\.zip$/i, ".x86_64.zip") : e === "arm64" ? t.replace(/\.zip$/i, ".arm64.zip") : t;
 }
 const napcatReleaseAssetCache = /* @__PURE__ */ new Map(), napcatReleaseAssetInflight = /* @__PURE__ */ new Map(), napcatReleaseAssetTTL = 600 * 1e3;
 async function napcatFetchReleaseAssets(t, e, n, r) {
@@ -8774,7 +8775,7 @@ async function napcatFetchReleaseAssets(t, e, n, r) {
 async function napcatReleaseSupportsArch(t, e, n, r, i) {
   if (r !== "arm64" && r !== "x86_64") return !0;
   const o = await napcatFetchReleaseAssets(t, e, n, i);
-  return Array.isArray(o) && o.some((s) => napcatAssetArch(s) === r);
+  return Array.isArray(o) && o.some((s) => napcatAssetArch(s) === r && /\.zip$/i.test(s));
 }
 async function napcatFilterCompatibleTags(t, e, n, r, i) {
   if (r === "windows") return [];
@@ -63226,16 +63227,15 @@ const $he = (t, e) => {
       unsupported: true,
       message: "Windows 便携版暂不支持在线更新，请前往 GitHub Releases 手动下载新版本"
     });
-    let a = [], c = [], u = "";
+    let a = [], c = [], u = "", arch = napcatUpdateArch();
     s && (u = s);
     const l = !i || i === "all" || i === "release", d = i === "action" || i === "all";
     if (l)
       try {
         const v = await lO(s);
         s || (u = v.mirror);
-        const arch = napcatUpdateArch();
         a = v.tags.map((S) => {
-          const E = /-(alpha|beta|rc|dev|pre|snapshot)/i.test(S);
+          const E = /(?:^|[-_.])(?:alpha|beta|bata|rc|dev|pre|snapshot)/i.test(S.replace(/^v?\d+(?:\.\d+)*/, ""));
           return {
             tag: S,
             type: E ? "prerelease" : "release"
@@ -63246,7 +63246,7 @@ const $he = (t, e) => {
       } catch {
         a = [];
       }
-    if (d)
+    if (d && arch !== "arm64")
       try {
         const { artifacts: v, mirror: S } = await NQ("kelianxiaobingCN", "napcat-fork", "build.yml", "main", 10, s), A = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework" : "NapCat.Shell";
         !s && S && (u = S), c = v.filter((U) => U && U.name === A).map((U) => ({
@@ -64626,11 +64626,13 @@ async function ZU(t, e) {
 const ege = async (t, e) => {
   try {
     if (process.platform === "win32") return te(e, "Windows 便携版不支持在线更新，请前往 GitHub Releases 手动下载新版本");
-    const { targetVersion: n, force: r, mirror: i } = t.body, o = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework.zip" : "NapCat.Shell.zip", s = n || "latest";
+    const { targetVersion: n, force: r, mirror: i } = t.body, o = pe.getWorkingEnv() === _0.Framework ? "NapCat.Framework.zip" : "NapCat.Shell.zip", s = n || "latest", arch = napcatUpdateArch();
     Gt?.log(`[NapCat Update] Target version: ${s}`);
     const a = s.startsWith("action-");
     let c, u;
     if (a) {
+      if (arch === "arm64")
+        throw new Error("arm64 暂不支持从 Actions 临时版本在线更新，请使用正式版本或手动安装 arm64 通用包");
       const x = parseInt(s.replace("action-", ""));
       if (isNaN(x))
         throw new Error(`Invalid action version format: ${s}`);
@@ -64648,14 +64650,16 @@ const ege = async (t, e) => {
         Gt?.logWarn("[NapCat Update] All nightly.link mirrors failed, using original URL"), c = v;
       }
     } else {
-      const x = napcatUpdateArch(), g = x === "x86_64" ? o.replace(/\.zip$/i, ".x86_64.zip") : o, v = s === "latest" ? await _Q("kelianxiaobingCN", "napcat-fork", i || void 0) : s, S = await napcatFetchReleaseAssets("kelianxiaobingCN", "napcat-fork", v, i || void 0);
+      const x = arch, g = napcatUpdateAssetName(o, x), v = s === "latest" ? await _Q("kelianxiaobingCN", "napcat-fork", i || void 0) : s, S = await napcatFetchReleaseAssets("kelianxiaobingCN", "napcat-fork", v, i || void 0);
       if (x === "arm64" || x === "x86_64") {
         if (!S)
           throw new Error(`无法获取版本${v}的发布资产信息，无法校验更新包架构`);
+        if (napcatAssetArch(g) !== x)
+          throw new Error(`当前架构${x}没有明确的在线更新包，已阻止更新`);
         if (!S.some((E) => napcatAssetArch(E) === x))
           throw new Error(`版本${v}没有提供${x}架构的更新包，已阻止更新`);
         if (!S.includes(g))
-          throw new Error(`版本${v}没有提供${g}，无法通过WebUI在线更新`);
+          throw new Error(`版本${v}没有提供${x}架构的在线更新包${g}，已阻止更新`);
       }
       u = v, Gt?.log(`[NapCat Update] Using download URL: ${EQ("kelianxiaobingCN", "napcat-fork", v, g)}`), c = await Jw(EQ("kelianxiaobingCN", "napcat-fork", v, g), {
         validateContent: !0,

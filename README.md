@@ -203,6 +203,7 @@ build/       重新打包脚本（repack.py、build_windows.py）
 - 新增 Windows x86_64 便携包：自带 Node.js 22.11.0 x64、QQ 9.9.31-49738 原生运行库与 Windows 原生模块，无需安装桌面 QQ；解压后运行 `启动NapCat.bat` 即可，默认单进程模式
 - 新增 `build/build_windows.py` 构建脚本，可复现生成 `NapCat.Shell.Windows.Node.zip` 与 `.sha256` 校验文件
 - 缓存清理、关键词回复、入群欢迎、运行状态 4 个扩展插件不再随包内置，改为通过插件商店获取
+- 修复 arm64 版本管理器把 x86_64 包误判为兼容的问题：在线更新仅识别 Release 中明确提供对应架构更新包（arm64 为 `NapCat.Shell.arm64.zip`，x86_64 为 `NapCat.Shell.x86_64.zip`）的版本，不再把裸名 `NapCat.Shell.zip` 当作 arm64；arm64 同时忽略 Actions 临时版本，缺少对应架构 zip 时阻止更新，`v4.18.55bata` 等标签正确标记为预发布
 - 版本号更新至 4.18.55
 
 ### v4.18.54
