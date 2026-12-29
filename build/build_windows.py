@@ -173,7 +173,7 @@ def write_bytes(path: Path, text: str, encoding: str) -> None:
     path.write_bytes(data.encode(encoding))
 
 
-def write_launchers(staging: Path, version: str) -> None:
+def write_launchers(staging: Path, version: str, has_gui: bool = False) -> None:
     write_bytes(
         staging / "napcat.bat",
         "@echo off\n"
@@ -192,16 +192,25 @@ def write_launchers(staging: Path, version: str) -> None:
         "@echo off\n"
         "chcp 65001 >nul\n"
         'cd /d "%~dp0"\n'
+        'if exist "%~dp0NC-GUI\\NapCatConsole.exe" start "" "%~dp0NC-GUI\\NapCatConsole.exe"\n'
         'call "%~dp0napcat.bat" %*\n'
         "exit /b %errorlevel%\n",
         "ascii",
     )
+    gui_section = ""
+    if has_gui:
+        gui_section = (
+            "- NC-GUI 独立桌面控制台（NC-GUI\\NapCatConsole.exe，内嵌 WebUI）\n"
+            "  * 关闭控制台窗口会最小化到系统托盘，后端继续在后台运行；单击托盘图标可重新打开。\n"
+            "  * 右键托盘图标选择“退出并停止后端”可同时退出控制台并停止 Node 后端。\n"
+            "  * NC-GUI 需要 .NET 8 Desktop Runtime，内嵌页面需要 Microsoft Edge WebView2 Runtime。\n"
+        )
     note = f"""NapCat {version} Windows x64 便携版（个人改版，非官方）
 ============================================================
 
 快速开始
 1. 将整个压缩包解压到一个目录（不要只解压部分文件）。
-2. 双击“启动NapCat.bat”，或在本目录命令行运行 napcat.bat。
+2. 双击“启动NapCat.bat”，会同时启动 NC-GUI 控制台和 Node 后端；也可只运行 napcat.bat。
 3. 首次启动会显示二维码，同时保存到 data\\cache\\qrcode.png；用手机 QQ 扫码登录。
 4. WebUI：http://127.0.0.1:6099/webui ，token 见启动日志或 data\\config\\webui.json。
 5. 配置、日志、缓存、插件和数据都在 data 目录；备份或迁移时保留 data 即可。
@@ -212,6 +221,7 @@ def write_launchers(staging: Path, version: str) -> None:
 - Windows x64 原生模块（napcat\\native，含 MoeHoo、FFmpeg、PTY、DPAPI、napi2native）
 - Node.js 22 x64（node.exe，许可证见 LICENSE.node.txt）
 - QQ {QQ_VERSION} 原生运行库（wrapper.node、QQNT.dll 等，无需另外安装桌面 QQ）
+{gui_section}
 
 说明
 - Windows Node 独立包不需要桌面 QQ；请使用包内 node.exe，不要换成系统里的其它 Node。
@@ -297,6 +307,12 @@ def copy_qq(staging: Path, app: Path, config_path: Path) -> None:
         shutil.copy2(app / "win64" / name, staging / "win64" / name)
 
 
+def copy_gui(staging: Path, gui_dir: Path) -> None:
+    gui_dir = gui_dir.expanduser().resolve()
+    require_file(gui_dir / "NapCatConsole.exe", "NC-GUI 控制台")
+    shutil.copytree(gui_dir, staging / "NC-GUI")
+
+
 def make_zip(staging: Path, output: Path, level: int) -> int:
     files = sorted(p for p in staging.rglob("*") if p.is_file())
     tmp = output.with_name(output.name + ".tmp")
@@ -340,6 +356,11 @@ def main() -> int:
         "--node-dir",
         required=True,
         help="Node.js v22.x win-x64 解压目录（含 node.exe 与 LICENSE）",
+    )
+    parser.add_argument(
+        "--gui-dir",
+        default=None,
+        help="可选的 NC-GUI 发布输出目录（含 NapCatConsole.exe）；提供后会复制到 NC-GUI\\ 并随启动脚本启动",
     )
     parser.add_argument(
         "--output",
@@ -394,7 +415,11 @@ def main() -> int:
         node_version = copy_node(staging, Path(args.node_dir))
         print("[3/5] 复制 QQ 9.9.31-49738 运行库 ...", flush=True)
         copy_qq(staging, qq_app, qq_config)
-        write_launchers(staging, version)
+        gui_dir = Path(args.gui_dir) if args.gui_dir else None
+        if gui_dir is not None:
+            print("[3.5/5] 复制 NC-GUI 控制台 ...", flush=True)
+            copy_gui(staging, gui_dir)
+        write_launchers(staging, version, has_gui=gui_dir is not None)
         print(f"[4/5] 写入启动脚本与说明（Node {node_version}）...", flush=True)
         print(f"[5/5] 打包 {output} ...", flush=True)
         count = make_zip(staging, output, args.level)
