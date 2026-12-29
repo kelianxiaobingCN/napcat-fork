@@ -8515,6 +8515,7 @@ async function mQ(t, e = 5e3) {
         }
       }, (l) => {
         const d = l.statusCode || 0, f = d >= 200 && d < 400;
+        l.resume();
         o({
           mirror: t,
           latency: Date.now() - i,
@@ -8558,9 +8559,11 @@ async function TE(t = !1) {
   }
 }
 async function gQ() {
-  const e = Vi.fileMirrors.filter((i) => i), r = (await Promise.all(
-    e.map((i) => mQ(i, 3e3))
-  )).filter((i) => i.success).sort((i, o) => i.latency - o.latency).map((i) => i.mirror);
+  const e = Vi.fileMirrors.filter((i) => i), r = [];
+  for (const i of ["https://gh.monlor.com/", "https://cdn.akaere.online/", "https://gh-proxy.com/", "https://git.669966.xyz/"])
+    e.includes(i) && r.push(i);
+  for (const i of e)
+    r.includes(i) || r.push(i);
   return r.length === 0 ? [""] : r;
 }
 function yQ() {
@@ -8595,6 +8598,7 @@ async function xQ(t, e = 5e3) {
       }
     }, (a) => {
       const c = a.statusCode || 0, u = a.headers["content-type"] || "", l = c >= 200 && c < 400, d = !u.includes("text/html");
+      a.resume();
       n(l && d);
     });
     s.on("error", () => n(!1)), s.on("timeout", () => {
@@ -8602,20 +8606,43 @@ async function xQ(t, e = 5e3) {
     }), s.end();
   });
 }
-async function wQ(t, e = 5e3) {
-  return new Promise((n) => {
-    const r = new URL(t), i = r.protocol === "https:", s = (i ? Wu : yc).request({
+async function wQ(t, e = 5e3, n = 5) {
+  return new Promise((o) => {
+    let r;
+    try {
+      r = new URL(t);
+    } catch (a) {
+      o({ valid: !1, error: a.message });
+      return;
+    }
+    const i = r.protocol === "https:", s = (i ? Wu : yc).request({
       hostname: r.hostname,
       port: r.port || (i ? 443 : 80),
       path: r.pathname + r.search,
-      method: "HEAD",
+      method: "GET",
       timeout: e,
       headers: {
-        "User-Agent": "NapCat-Mirror-Test"
+        "User-Agent": "NapCat-Mirror-Test",
+        "Accept": "*/*"
       }
     }, (a) => {
-      const c = a.statusCode || 0, u = a.headers["content-type"] || "", l = parseInt(a.headers["content-length"] || "0", 10), d = c >= 200 && c < 400, f = !u.includes("text/html");
-      n(d ? f ? {
+      const c = a.statusCode || 0, u = a.headers["content-type"] || "", l = parseInt(a.headers["content-length"] || "0", 10), d = a.headers.location;
+      if ((c === 301 || c === 302 || c === 303 || c === 307 || c === 308) && d && n > 0) {
+        a.destroy();
+        let f;
+        try {
+          f = new URL(d, t).href;
+        } catch {
+          f = "";
+        }
+        if (f) {
+          wQ(f, e, n - 1).then(o);
+          return;
+        }
+      }
+      a.destroy();
+      const f = c >= 200 && c < 300, h = !u.toLowerCase().includes("text/html");
+      o(f ? h ? {
         valid: !0,
         statusCode: c,
         contentType: u,
@@ -8634,11 +8661,11 @@ async function wQ(t, e = 5e3) {
         error: `HTTP ${c}`
       });
     });
-    s.on("error", (a) => n({
+    s.on("error", (a) => o({
       valid: !1,
       error: a.message
     })), s.on("timeout", () => {
-      s.destroy(), n({
+      s.destroy(), o({
         valid: !1,
         error: "Timeout"
       });
@@ -8667,14 +8694,28 @@ async function Jw(t, e = {}) {
   };
   if (r)
     return hu(t, r);
-  if (await u(t))
-    return t;
+  const isNightly = t.includes("nightly.link"), candidates = [t];
+  const addMirror = (d) => {
+    if (!d) return;
+    const f = isNightly ? t.replace("https://nightly.link", d.startsWith("http") ? d : `https://${d}`) : hu(t, d);
+    candidates.includes(f) || candidates.push(f);
+  };
+  for (const d of c) addMirror(d);
+  if (!e.mirrors && a && !isNightly)
+    for (const d of Vi.fileMirrors) addMirror(d);
   let l = 0;
-  for (const d of c) {
-    if (!d) continue;
-    let f;
-    if (t.includes("nightly.link") ? f = t.replace("https://nightly.link", d.startsWith("http") ? d : `https://${d}`) : f = hu(t, d), l++, await u(f))
-      return f;
+  for (let h = 0; h < candidates.length; h += 6) {
+    const v = candidates.slice(h, h + 6);
+    try {
+      const S = await Promise.any(v.map(async (d) => {
+        if (!await u(d))
+          throw new Error("unavailable");
+        return d;
+      }));
+      return S;
+    } catch {
+      l += v.length;
+    }
   }
   throw new Error(`所有下载源都不可用（已测试 ${l} 个镜像），请检查网络连接或配置自定义镜像`);
 }
@@ -64461,27 +64502,45 @@ function JU(t, e = t) {
   }
   return n;
 }
-async function ZU(t, e) {
+async function ZU(t, e, n = 0) {
+  if (n > 8)
+    throw new Error("Too many redirects");
   Gt?.log("[NapCat Update] Starting download from:", t);
-  const n = Re.createWriteStream(e);
   return new Promise((r, i) => {
-    n9.get(t, {
+    const sReq = n9.get(t, {
+      timeout: 120000,
       headers: { "User-Agent": "NapCat-WebUI" }
     }, (s) => {
-      if (Gt?.log("[NapCat Update] Response status:", s.statusCode), Gt?.log("[NapCat Update] Content-Type:", s.headers["content-type"]), s.statusCode === 302 || s.statusCode === 301) {
-        Gt?.log("[NapCat Update] Following redirect to:", s.headers.location), n.close(), Re.unlinkSync(e), ZU(s.headers.location, e).then(r).catch(i);
+      const status = s.statusCode || 0;
+      Gt?.log("[NapCat Update] Response status:", status), Gt?.log("[NapCat Update] Content-Type:", s.headers["content-type"]);
+      if ((status === 301 || status === 302 || status === 303 || status === 307 || status === 308) && s.headers.location) {
+        s.resume();
+        let loc;
+        try {
+          loc = new URL(s.headers.location, t).href;
+        } catch {
+          loc = s.headers.location;
+        }
+        Gt?.log("[NapCat Update] Following redirect to:", loc), ZU(loc, e, n + 1).then(r).catch(i);
         return;
       }
-      if (s.statusCode !== 200) {
-        n.close(), Re.unlinkSync(e), i(new Error(`HTTP ${s.statusCode}: ${s.statusMessage}`));
+      if (status !== 200) {
+        s.resume(), i(new Error(`HTTP ${status}: ${s.statusMessage}`));
         return;
       }
-      s.pipe(n), n.on("finish", () => {
-        n.close(), Gt?.log("[NapCat Update] Download completed"), r();
+      const out = Re.createWriteStream(e);
+      s.on("error", (err) => {
+        Gt?.logError("[NapCat Update] Download stream error:", err), out.destroy(), i(err);
+      }), out.on("error", (err) => {
+        Gt?.logError("[NapCat Update] Write stream error:", err), s.destroy(), i(err);
+      }), s.pipe(out), out.on("finish", () => {
+        out.close(), Gt?.log("[NapCat Update] Download completed"), r();
       });
-    }).on("error", (s) => {
-      Gt?.logError("[NapCat Update] Download error:", s), n.close(), Re.unlink(e, () => {
-      }), i(s);
+    });
+    sReq.on("timeout", () => {
+      sReq.destroy(new Error("下载超时"));
+    }), sReq.on("error", (s) => {
+      Gt?.logError("[NapCat Update] Download error:", s), i(s);
     });
   });
 }
