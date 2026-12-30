@@ -23,6 +23,7 @@
 #include <sys/types.h>
 #include <sys/utsname.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 
 /* 通用 proot-distro 路径：/data/data/<pkg>/files/usr/var/lib/proot-distro/installed-rootfs/ubuntu */
 static const char *ANDROID_DATA  = "/data/data/";
@@ -64,13 +65,9 @@ static int is_self_path(const char *path, const char *leaf) {
     snprintf(want2, sizeof want2, "/proc/thread-self/%s", leaf);
     if (!strcmp(path, want) || !strcmp(path, want2)) return 1;
     if (!strncmp(path, "/proc/", 6)) {
-        char *end = NULL;
-        long pid = strtol(path + 6, &end, 10);
-        if (end && pid == (long)getpid()) {
-            char tail[64];
-            snprintf(tail, sizeof tail, "/%s", leaf);
-            if (!strcmp(end, tail)) return 1;
-        }
+        char self[96];
+        snprintf(self, sizeof self, "/proc/%ld/%s", (long)getpid(), leaf);
+        if (!strcmp(path, self)) return 1;
     }
     return 0;
 }
@@ -99,7 +96,8 @@ static char *slurp(const char *path, size_t *outlen) {
 }
 
 static int fd_from(char *content, size_t len) {
-    int fd = memfd_create("hideproot", 0);
+    /* 直接走 syscall，避免新 glibc 工具链把旧头文件/符号版本绑定到 GLIBC_2.38。 */
+    int fd = (int)syscall(SYS_memfd_create, "hideproot", 0);
     if (fd < 0) {
         char tmpl[] = "/tmp/.hpXXXXXX";
         fd = mkstemp(tmpl);

@@ -12657,8 +12657,13 @@ const SG = {
   "7.0.1-52892-arm64": { send: "2B3FBCC", recv: "B64170" },
   "3.2.34-53644-x64": { send: "6E5AB20", recv: "3A12CD0" },
   "3.2.34-53644-arm64": { send: "4AABA5C", recv: "182C534" },
+  "3.2.35-54395-x64": { send: "6EBE4D0", recv: "3A49520" },
   "3.2.35-54395-arm64": { send: "4AF347C", recv: "184D568" },
+  "3.2.36-55173-x64": { send: "6F9E300", recv: "3AB8C20" },
   "3.2.36-55173-arm64": { send: "4B9DC2C", recv: "188FD6C" },
+  "3.2.36-55539-x64": { send: "6FC9520", recv: "3ACA840" },
+  "3.2.36-55648-x64": { send: "6FC9520", recv: "3ACA840" },
+  "3.2.36-55723-x64": { send: "6FC9520", recv: "3ACA840" },
   "7.0.2-53644-arm64": { send: "2B82DEC", recv: "B71088" },
   "9.9.36-53644-x64": { send: "C3EE2F", recv: "24A6355" },
   "6.9.82-40768-x64": { send: "6587B8", recv: "C45C6E" },
@@ -32976,8 +32981,13 @@ const gse = {
   "3.2.34-53644-arm64": { appid: 537391665, qua: "V1_LNX_NQ_3.2.34_53644_GW_B" },
   "7.0.2-53644": { appid: 537391652, qua: "V1_MAC_NQ_7.0.2_53644_GW_B" },
   "9.9.36-53644": { appid: 537391628, qua: "V1_WIN_NQ_9.9.36_53644_GW_B" },
+  "3.2.35-54395": { appid: 537403759, qua: "V1_LNX_NQ_3.2.35_54395_GW_B" },
   "3.2.35-54395-arm64": { appid: 537403760, qua: "V1_LNX_NQ_3.2.35_54395_GW_B" },
+  "3.2.36-55173": { appid: 537404842, qua: "V1_LNX_NQ_3.2.36_55173_GW_B" },
   "3.2.36-55173-arm64": { appid: 537404843, qua: "V1_LNX_NQ_3.2.36_55173_GW_B" },
+  "3.2.36-55539": { appid: 537408302, qua: "V1_LNX_NQ_3.2.36_55539_GW_B" },
+  "3.2.36-55648": { appid: 537410793, qua: "V1_LNX_NQ_3.2.36_55648_GW_B" },
+  "3.2.36-55723": { appid: 537410844, qua: "V1_LNX_NQ_3.2.36_55723_GW_B" },
   "9.9.37-54395": { appid: 537403723, qua: "V1_WIN_NQ_9.9.37_54395_GW_B" }};
 function ncGuardPipe(stream) {
   if (stream && typeof stream.on === "function") {
@@ -83528,7 +83538,7 @@ async function ZAe(t, e, n, r, i) {
   });
 }
 async function e2e(t, e, n, r, i) {
-  const o = { isLogined: !1, loginFlowInitialized: !1 };
+  const o = { isLogined: !1, loginFlowInitialized: !1, sessionInvalid: !1 };
   let s;
   const a = new Promise((u) => {
     s = u;
@@ -83537,7 +83547,7 @@ async function e2e(t, e, n, r, i) {
     const l = `当前账号(${u})已登录,无法重复登录`;
     e.logError(l), pe.setQQLoginError(l);
   }, c.onQRCodeLoginSucceed = async (u) => {
-    o.isLogined = !0, pe.setQQLoginStatus(!0), pe.setQQLoginError("");
+    o.isLogined = !0, o.sessionInvalid = !1, pe.setQQLoginStatus(!0), pe.setQQLoginError("");
     const l = pe.getOneBotContext();
     l?.core?.selfInfo ? (l.core.selfInfo.online = !0, pe.setQQLoginPhase("ready")) : pe.setQQLoginPhase("initializing"), s({
       uid: u.uid,
@@ -83556,6 +83566,11 @@ async function e2e(t, e, n, r, i) {
         return;
       }
       if (!o.isLogined) {
+        if (o.sessionInvalid) {
+          pe.setQQLoginError("登录态已失效，请手动刷新二维码重新扫码登录"), pe.setQQLoginPhase("offline");
+          e.logWarn("[Core] [Login] 登录服务重连，但登录态已失效，已跳过自动获取二维码");
+          return;
+        }
         pe.setQQLoginPhase("generating_qrcode");
         const u = t.getQRCodePicture();
         e.logWarn("[Core] [Login] 登录服务重连完成，正在获取二维码", { requested: u, msfStatus: t.getMsfStatus() });
@@ -83581,13 +83596,24 @@ async function e2e(t, e, n, r, i) {
   }, c.onQRCodeSessionUserScaned = () => {
     pe.setQQLoginPhase("qrcode_scanned"), e.log("[Core] [Login] 二维码已被扫描，等待确认...");
   }, c.onQRCodeSessionFailed = (u, l) => {
-    o.isLogined || (e.logError("[Core] [Login] Login Error,ErrType: ", u, " ErrCode:", l), u === 1 && l === 3 && (pe.setQQLoginError("二维码已过期，请刷新"), t.getQRCodePicture()));
+    if (o.isLogined) return;
+    e.logError("[Core] [Login] Login Error,ErrType: ", u, " ErrCode:", l);
+    if (u !== 1 || l !== 3) return;
+    if (o.sessionInvalid) {
+      pe.setQQLoginError("登录态已失效，请手动刷新二维码重新扫码登录"), pe.setQQLoginPhase("offline");
+      e.logWarn("[Core] [Login] 登录态已失效，已停止自动刷新二维码；请在 WebUI 手动刷新二维码或重启后重新扫码");
+      return;
+    }
+    pe.setQQLoginError("二维码已过期，请刷新"), t.getQRCodePicture();
   }, c.onLoginFailed = (...u) => {
     const l = JSON.stringify(u);
     e.logError("[Core] [Login] Login Error , ErrInfo: ", l), pe.setQQLoginError(`登录失败: ${l}`);
   }, t.addKernelLoginListener(cu(c, e)), t.connect(), await a;
 }
 async function t2e(t, e, n, r, i) {
+  const markSessionInvalid = (a) => {
+    typeof a == "string" && /登录态已失效|登录状态已失效|登录已失效|请重新登录/.test(a) && (t.sessionInvalid = !0);
+  };
   const o = () => {
     const a = process.env.NAPCAT_QUICK_PASSWORD_MD5?.trim();
     if (a) {
@@ -83613,6 +83639,7 @@ async function t2e(t, e, n, r, i) {
         pe.setQQLoginStatus(!0), pe.setQQLoginError(""), c({ result: !0, message: "" });
       else {
         const d = u.loginErrorInfo?.errMsg || `快速登录失败，错误码: ${u.result}`;
+        markSessionInvalid(d);
         pe.setQQLoginError(d), n.getQRCodePicture(), c({ result: !1, message: d });
       }
     }).catch((u) => {
@@ -83752,6 +83779,7 @@ async function t2e(t, e, n, r, i) {
       e.log("正在快速登录 ", r), n.quickLoginWithUin(r).then(async (a) => {
         if (!(a.result === "0" && !a.loginErrorInfo?.errMsg)) {
           const u = a.loginErrorInfo?.errMsg || `快速登录失败，错误码: ${a.result}`;
+          markSessionInvalid(u);
           e.logError("快速登录错误：", u), pe.setQQLoginError(u);
           const { success: l, attempted: d } = await s(r);
           !l && !d && !t.isLogined && n.getQRCodePicture();
