@@ -1,10 +1,10 @@
-# NapCat 4.18.55（x86_64 通用安装包 · 非官方）
+# NapCat 4.18.55bata2（x86_64 通用安装包 · 非官方）
 
 > ⚠️ **非官方版本，请注意辨别**
 > 原版 NapCat 已停更并清空仓库。本包是个人基于 NapCat 最后开源版本 **4.18.41** 继续修改的版本，与 NapCat 官方、腾讯均无任何关系。修改部分版权归 可怜的小兵 所有。
 > 禁止任何商业交易、买卖、付费分发等行为；账号风险自负。
 >
-> 注意：Linux x86_64 版本已根据 Docker Ubuntu 22.04 实测反馈补齐 QQ 3.2.35/3.2.36 x64 的 AppID 与 Packet 偏移、修复离线依赖与登录循环问题；但仍可能存在其他兼容性问题。容器/注入环境下登录可能被服务器提前踢下线，请预留扫码恢复时间，**不要使用长期生产账号**。
+> 注意：本包为 Linux x86_64 **预发布测试版 4.18.55bata2**，启动日志与 WebUI 显示的运行时版本号同步为 `4.18.55bata2`。已根据 Docker Ubuntu 22.04 实测反馈补齐 QQ 3.2.35/3.2.36 x64 的 AppID 与 Packet 偏移、修复离线依赖与登录循环问题；但仍可能存在其他兼容性问题。容器/注入环境下登录可能被服务器提前踢下线，请预留扫码恢复时间，**不要使用长期生产账号**。
 >
 > 登录态失效后的快速登录失败会提示“登录态已失效，请手动刷新二维码重新扫码登录”，并停止每约 2 分钟自动刷新二维码的循环；在 WebUI 手动刷新二维码或重启后重新扫码即可。
 
@@ -15,7 +15,7 @@
 - 已内置 153 个 Ubuntu 22.04（jammy）x86_64 离线依赖 deb（`deps/`，含 Xvfb、GTK3、字体、libglib2.0-0、libasound2 等 QQ 运行库）。安装脚本会先尝试用系统 apt 在线安装当前发行版匹配的 GUI 依赖（兼容 Ubuntu 24.04+ 的 t64 包名），在线失败时再使用离线依赖；离线安装会跳过已满足版本、`gcc-12-base` 与已由 t64 包提供的依赖，不使用 `--force-depends`，安装失败会直接报错退出
 - 本包已内置 x86_64 版反检测/注入库（`shim/lib/libnss_compat.so.2`、`shim/lib/libqt5quick.so`），源码见 `shim/src/`（`hideproot.c`、`launcher.c`），QQ 本体需自行准备
 
-## 本版更新（4.18.55）
+## 本版更新（4.18.55bata2）
 
 - 恢复插件商店的使用：默认索引优先使用维护者插件商店 `kelianxiaobingCN/napcat-plugin-store`，并合并 `HolyFoxTeam/napcat-plugin-community-index`、`ChaceQC/napcat-plugin-index` 社区索引源，多源去重、单源失败自动回退镜像；放开社区插件加载白名单限制，同时保留敏感词扫描
 - 新增自定义商店索引：自定义索引源优先于默认源，留空恢复默认
@@ -27,13 +27,13 @@
 - 修复 x86_64 安装脚本在全新 Docker Ubuntu 22.04 上静默失败：补齐 `libglib2.0-0`，安装依赖不再 `|| true` 或 `--force-depends`，离线依赖失败/Linux QQ 安装失败会输出 dpkg 错误并以非零退出；已安装不低于安装包版本的 Linux QQ 会跳过安装
 - 修复 x86_64 启动脚本在普通 Docker/桌面环境错误加载 `libnss_compat.so.2`：仅在 proot/Termux/Android 环境自动加载反检测层，普通 Linux 只加载 `libqt5quick.so`；可用 `NAPCAT_HIDEPROOT_LAYER=1` 或 `=0` 强制切换；`hideproot` 重编为兼容 GLIBC ≤ 2.34
 - 修复登录态失效后快速登录失败约每 2 分钟自动刷新二维码并刷日志的问题：检测失效提示后停止自动刷新，保留 WebUI 手动刷新；正常二维码过期仍自动刷新
-- 版本号更新至 4.18.55；详细变更见仓库 [CHANGELOG.md](https://github.com/kelianxiaobingCN/napcat-fork/blob/main/CHANGELOG.md)
+- 版本号更新至 4.18.55bata2（运行时、WebUI 与启动弹窗同步）；详细变更见仓库 [CHANGELOG.md](https://github.com/kelianxiaobingCN/napcat-fork/blob/main/CHANGELOG.md)
 
 ## 安装 Linux QQ 与 NapCat
 
 ```sh
-tar xzf napcat-4.18.55-x86_64-generic.tar.gz
-cd napcat-4.18.55-x86_64-generic
+tar xzf napcat-4.18.55bata2-x86_64-generic.tar.gz
+cd napcat-4.18.55bata2-x86_64-generic
 sh install.sh <qqlinux版本下载链接>
 ```
 

@@ -166,15 +166,15 @@
 
 <script id="nc-notice-script">
 (function () {
-  var VERSION = "v4.18.55";
-  var REV = "4";
+  var VERSION = "v4.18.55bata2";
+  var REV = "5";
   var KEY = "ncbypass-notice-" + VERSION + "-" + REV;
-  var TITLE = "NapCat v4.18.55";
+  var TITLE = "NapCat v4.18.55bata2";
   var LINES = [
-    "插件商店支持自定义索引并校验下载内容，修复商店镜像自动选择显示连接失败的问题",
-    "修复在线更新的镜像和安装问题",
-    "WebUI 内置终端支持复制粘贴，切换静态资源路径即时生效",
-    "修正关于页与仓库地址并更新版本号至 4.18.55"
+    "更新版本号至 4.18.55bata2（Linux x86_64 预发布测试版）",
+    "修复 Linux x86_64 在全新 Docker/Ubuntu 22.04 的安装与启动，补齐离线依赖并调整预加载策略",
+    "适配 Linux QQ x86_64 3.2.35 / 3.2.36 的 AppID、QUA 与 Packet 偏移",
+    "修复登录态失效后反复刷新二维码的循环，扫码失效时停止自动刷新"
   ];
   var HINT = "仅提示一次，QQ 登录成功后出现";
   var POLL_MS = 1500;

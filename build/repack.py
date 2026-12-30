@@ -33,8 +33,8 @@ def main():
     os.makedirs(outdir, exist_ok=True)
 
     napcat = read_tree(NAPCAT_DIR)
-    ver = '4.18.55'
-    m = re.search(r'NapCatVersion:\s*"v?([0-9.]+)"', napcat.get('napcat.mjs', b'').decode('utf-8', 'ignore'))
+    ver = '4.18.55bata2'
+    m = re.search(r'NapCatVersion:\s*"v?([0-9A-Za-z.]+)"', napcat.get('napcat.mjs', b'').decode('utf-8', 'ignore'))
     if m:
         ver = m.group(1)
 

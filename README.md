@@ -1,6 +1,6 @@
-# NapCat 4.18.55（个人改版 · 非官方）
+# NapCat 4.18.55bata2（个人改版 · 非官方）
 
-[![Version](https://img.shields.io/badge/version-4.18.55-blue)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
+[![Version](https://img.shields.io/badge/version-4.18.55bata2-blue)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-arm64%20%2F%20x86_64%20Linux%20%2F%20Windows%20x64-green)](#)
 [![Release](https://img.shields.io/github/v/release/kelianxiaobingCN/napcat-fork?color=orange)](https://github.com/kelianxiaobingCN/napcat-fork/releases)
@@ -28,7 +28,7 @@ NapCat 是基于 NTQQ 的 QQ 机器人框架，采用 **Node.js + Native 混合�
 
 在 NapCat 4.18.41 基础上继续维护的个人改版，面向 arm64 Linux（含 Android proot）、x86_64 Linux 与 Windows x86_64 环境，做了反检测加固与 QQ 版本适配。
 
-> 注意：v4.18.55 恢复插件商店的使用，支持自定义商店索引与插件下载校验，修复 WebUI 终端无法复制粘贴的问题，关于页新增 Fork 仓库入口；缓存清理、关键词回复、入群欢迎、运行状态四个扩展插件改为通过插件商店获取，不随包内置。新增 Windows x86_64 便携包（自带 Node.js 22.11.0 与 QQ 9.9.31-49738 运行库，免装桌面 QQ）。Linux x86_64 版本已根据 Docker Ubuntu 22.04 实测反馈补齐 QQ 3.2.35/3.2.36 x64 适配，并修复离线依赖、启动预加载与登录循环问题，仍可能存在其他兼容性问题。Linux x86_64 预构建修复发布为预发布版本 **`v4.18.55bata2`**（运行时版本号仍为 4.18.55；Windows 便携包仍使用 `v4.18.55bata`）。
+> 注意：当前 Linux x86_64 预发布测试版为 **`v4.18.55bata2`**，运行时、启动日志与 WebUI 版本号同步为 `4.18.55bata2`。该版本在 v4.18.55 基础上恢复插件商店的使用，支持自定义商店索引与插件下载校验，修复 WebUI 终端无法复制粘贴的问题，关于页新增 Fork 仓库入口；缓存清理、关键词回复、入群欢迎、运行状态四个扩展插件改为通过插件商店获取，不随包内置。新增 Windows x86_64 便携包（自带 Node.js 22.11.0 与 QQ 9.9.31-49738 运行库，免装桌面 QQ）。Linux x86_64 版本已根据 Docker Ubuntu 22.04 实测反馈补齐 QQ 3.2.35/3.2.36 x64 适配，并修复离线依赖、启动预加载与登录循环问题，仍可能存在其他兼容性问题；Windows 便携包仍使用 `v4.18.55bata`，arm64 稳定版仍使用 `v4.18.55`。
 
 ## 特性
 
@@ -82,12 +82,12 @@ sh run.sh
 
 ### 方式一（x86_64 Linux / Docker）
 
-1. 到 [Releases](https://github.com/kelianxiaobingCN/napcat-fork/releases) 下载最新 Linux x86_64 预发布 `v4.18.55bata2` 提供的 `napcat-4.18.55-x86_64-generic.tar.gz`（WebUI 在线更新则使用同版的 `NapCat.Shell.x86_64.zip` 预构建包）
+1. 到 [Releases](https://github.com/kelianxiaobingCN/napcat-fork/releases) 下载最新 Linux x86_64 预发布 `v4.18.55bata2` 提供的 `napcat-4.18.55bata2-x86_64-generic.tar.gz`（WebUI 在线更新则使用同版的 `NapCat.Shell.x86_64.zip` 预构建包）
 2. 解压并安装 Linux QQ（支持下载链接或本地 `.deb`）：
 
 ```sh
-tar xzf napcat-4.18.55-x86_64-generic.tar.gz
-cd napcat-4.18.55-x86_64-generic
+tar xzf napcat-4.18.55bata2-x86_64-generic.tar.gz
+cd napcat-4.18.55bata2-x86_64-generic
 sh install.sh <qqlinux版本下载链接>
 ```
 
@@ -149,7 +149,7 @@ git pull origin main
 | `Could not resolve host` / 连接超时 / TLS 错误 | 网络问题（代理/墙） | 重试；或配置代理 `git config --global http.proxy http://127.0.0.1:7890` 后再 `git pull` |
 | `Authentication failed` / 403 | GitHub 凭据过期或无权限 | 重新登录（Git Credential Manager）或改用 HTTPS + PAT |
 | 拉下来了但设备还是旧版本 | 只更新了仓库，没同步到设备 | 按下面「同步到设备」执行；或直接用 `build/repack.py` 重新打包后覆盖 |
-| 更新后启动异常 | 覆盖不完整 / 残留旧文件 | 恢复备份（安装时旧文件有 `.bak*`），或 `git reset --hard v4.18.55` 回到本次发布版本 |
+| 更新后启动异常 | 覆盖不完整 / 残留旧文件 | 恢复备份（安装时旧文件有 `.bak*`），或 `git reset --hard v4.18.55bata2` 回到本次发布版本 |
 
 ### 3. 同步到设备（Android proot 场景）
 
@@ -159,14 +159,14 @@ git pull origin main
 adb push napcat/napcat.mjs /sdcard/Download/napcat.mjs
 adb shell "su -c 'cp <BR>/root/napcat/napcat.mjs <BR>/root/napcat/napcat.mjs.bak && cp /sdcard/Download/napcat.mjs <BR>/root/napcat/napcat.mjs'"
 # 重启 NapCat 后验证：
-# 启动日志应显示 NapCat.Core Version: 4.18.55，WebUI 版本接口返回 4.18.55
+# 启动日志应显示 NapCat.Core Version: 4.18.55bata2，WebUI 版本接口返回 4.18.55bata2
 ```
 
 ### 4. 回滚
 
 ```bash
 git fetch --tags
-git checkout v4.18.55      # 回到本次发布
+git checkout v4.18.55bata2      # 回到本次发布
 # 或
 git reset --hard origin/main
 ```
@@ -198,6 +198,13 @@ build/       重新打包脚本（repack.py、build_windows.py）
 
 见 [CHANGELOG.md](CHANGELOG.md)。
 
+### v4.18.55bata2
+
+- Linux x86_64 预发布测试版，运行时、WebUI 与文档版本号统一为 `4.18.55bata2`
+- 修复 Linux x86_64 在全新 Docker Ubuntu 22.04 上的安装与启动：补齐 `libglib2.0-0`，安装脚本先在线补全当前发行版匹配的 GUI 依赖、离线依赖不使用 `--force-depends` 且失败显式报错退出，已安装足够新版本 Linux QQ 时跳过安装；启动脚本仅在 proot/Termux/Android 环境加载 `libnss_compat.so.2`，普通 Linux/Docker 只加载 `libqt5quick.so`，并重编 `hideproot` 兼容 GLIBC ≤ 2.34
+- 补齐 x86_64 Linux QQ 3.2.35-54395 与 3.2.36-55173/55539/55648/55723 的 AppID、QUA 与 Packet 偏移表
+- 修复登录态失效后快速登录失败约每 2 分钟自动刷新二维码刷日志的循环：检测失效提示后停止自动刷新，保留 WebUI 手动刷新与正常二维码过期自动刷新
+
 ### v4.18.55
 
 - 恢复插件商店的使用：默认索引优先使用维护者插件商店 `kelianxiaobingCN/napcat-plugin-store`，并合并 `HolyFoxTeam/napcat-plugin-community-index`、`ChaceQC/napcat-plugin-index` 社区索引源，多源去重、单源失败自动回退镜像；放开社区插件加载白名单限制，同时保留敏感词扫描
@@ -207,9 +214,6 @@ build/       重新打包脚本（repack.py、build_windows.py）
 - 关于页面新增 Fork 仓库入口：保留官方 GitHub 链接，并显示 `GitHub · Fork` 链接指向 `kelianxiaobingCN/napcat-fork`
 - 新增 Windows x86_64 便携包：自带 Node.js 22.11.0 x64、QQ 9.9.31-49738 原生运行库与 Windows 原生模块，无需安装桌面 QQ；解压后运行 `启动NapCat.bat` 即可，默认单进程模式
 - 新增 `build/build_windows.py` 构建脚本，可复现生成 `NapCat.Shell.Windows.Node.zip` 与 `.sha256` 校验文件
-- 修复 Linux x86_64 在全新 Docker Ubuntu 22.04 上的安装与启动：补齐 `libglib2.0-0`，安装脚本先在线补全当前发行版匹配的 GUI 依赖、离线依赖不使用 `--force-depends` 且失败显式报错退出，已安装足够新版本 Linux QQ 时跳过安装；启动脚本仅在 proot/Termux/Android 环境加载 `libnss_compat.so.2`，普通 Linux/Docker 只加载 `libqt5quick.so`，并重编 `hideproot` 兼容 GLIBC ≤ 2.34
-- 补齐 x86_64 Linux QQ 3.2.35-54395 与 3.2.36-55173/55539/55648/55723 的 AppID、QUA 与 Packet 偏移表
-- 修复登录态失效后快速登录失败约每 2 分钟自动刷新二维码刷日志的循环：检测失效提示后停止自动刷新，保留 WebUI 手动刷新与正常二维码过期自动刷新
 - 缓存清理、关键词回复、入群欢迎、运行状态 4 个扩展插件不再随包内置，改为通过插件商店获取
 - 修复架构兼容与版本筛选：在线更新仅识别 Release 中明确提供对应平台更新包（arm64 为 `NapCat.Shell.arm64.zip`，x86_64 为 `NapCat.Shell.x86_64.zip`，Windows x64 为 `NapCat.Shell.Windows.Node.zip`）的版本，不再把裸名 `NapCat.Shell.zip` 当作 arm64；arm64 同时忽略 Actions 临时版本，缺少对应 zip 时阻止更新，`v4.18.55bata` 等标签正确标记为预发布
 - Windows 便携版恢复 WebUI 在线更新：自动识别 Windows 资产并选择 `NapCat.Shell.Windows.Node.zip`，当前 Windows 端 4.18.55 已是最新版本，不再提示“Windows 便携版不支持在线更新”

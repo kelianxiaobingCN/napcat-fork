@@ -6,11 +6,11 @@ patch-version.py —— 改 napcat.mjs 里对外显示的版本号。
 改两处，都做唯一性断言：
 
   1. 核心版本常量 Vu              默认 "4.18.42"
-     -> 新版本号（不带 v）
+     -> 新版本号（不带 v；支持 4.18.55bata2 这类预发布后缀）
      它是全包版本号的唯一来源：/GetNapCatVersion、OneBot app_version、
      sw_template 的 {{VERSION}}、启动日志 "[Core] NapCat.Core Version: "、
      PacketBackend 报错里的 releases/tag/v${Vu}。
-     必须保持 semver 纯数字，否则文件开头 Yw(Vu) 的解析会走 fallback。
+     三段数字主版本后可接预发布后缀（本仓库解析同时接受带/不带连字符的写法）。
 
   2. Ke.NapCatVersion 的初值     默认 NapCatVersion: Vu
      -> 自定义字符串（WebUI 关于页 "Core xxx" 直接显示这个）
@@ -25,6 +25,7 @@ patch-version.py —— 改 napcat.mjs 里对外显示的版本号。
 """
 
 import argparse
+import re
 import sys
 
 CORE_OLD = b'typeof uQ < "u" && "4.18.42"'
@@ -33,22 +34,19 @@ CORE_NEW_FMT = 'typeof uQ < "u" && "%s"'
 WEBUI_OLD = b'NapCatVersion: Vu,'
 WEBUI_NEW_FMT = 'NapCatVersion: "%s",'
 
-MARK_SEMVER = "0123456789."
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
     ap.add_argument("dst")
-    ap.add_argument("--version", required=True, help="核心版本号，纯数字三段，如 4.18.50")
+    ap.add_argument("--version", required=True, help="核心版本号，三段数字主版本可带预发布后缀，如 4.18.50 或 4.18.55bata2")
     ap.add_argument("--webui", default=None, help="WebUI 显示字符串；不填则沿用 Vu")
     a = ap.parse_args()
 
     ver = a.version.strip()
     if ver.startswith("v"):
         ver = ver[1:]
-    if not ver or any(c not in MARK_SEMVER for c in ver) or ver.count(".") != 2:
-        sys.exit("ERROR: --version 必须是三段纯数字 semver，如 4.18.50")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-.]?[0-9A-Za-z][0-9A-Za-z.-]*)?", ver):
+        sys.exit("ERROR: --version 必须是三段数字主版本，可带预发布后缀，如 4.18.50 或 4.18.55bata2")
 
     data = open(a.src, "rb").read()
     orig_len = len(data)

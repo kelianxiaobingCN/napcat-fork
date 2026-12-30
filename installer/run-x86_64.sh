@@ -1,5 +1,5 @@
 #!/bin/bash
-# NapCat 4.18.55 启动脚本（x86_64）
+# NapCat 4.18.55bata2 启动脚本（x86_64）
 # 普通 Linux/Docker 只加载 launcher 注入层；proot/Termux/Android 环境额外加载反检测层。
 HERE=$(cd "$(dirname "$0")" && pwd)
 ORIG_PREFIX=${PREFIX:-}
